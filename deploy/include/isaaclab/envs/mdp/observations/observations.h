@@ -4,7 +4,13 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <deque>
+#include <mutex>
+
+#include <spdlog/spdlog.h>
+#include <unitree/idl/go2/HeightMap_.hpp>
+#include <unitree/robot/channel/channel_subscriber.hpp>
 
 #include "isaaclab/envs/manager_based_rl_env.h"
 
@@ -282,6 +288,71 @@ REGISTER_OBSERVATION(upright_slow_history)
         for (size_t k = 0; k < frame.size(); ++k) out[(s / bin_steps) * frame.size() + k] += frames[s][k] / bin_steps;
     }
     return out;
+}
+
+// The latest terrain scan from a unitree_go HeightMap_ topic (the simulator's height_scan.h,
+// later the robot's map node), kept with its arrival time.
+class HeightScanSubscriber
+{
+public:
+    explicit HeightScanSubscriber(const std::string & topic) : sub_(topic)
+    {
+        sub_.InitChannel([this](const void * raw) {
+            const auto & msg = *static_cast<const unitree_go::msg::dds_::HeightMap_*>(raw);
+            std::lock_guard<std::mutex> lock(mutex_);
+            data_ = msg.data();
+            arrived_ = std::chrono::steady_clock::now();
+        }, 1);
+    }
+
+    // The scan if it has n values and arrived within max_age seconds, else empty.
+    std::vector<float> latest(size_t n, float max_age)
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        const std::chrono::duration<float> age = std::chrono::steady_clock::now() - arrived_;
+        if (data_.size() != n || age.count() > max_age) return {};
+        return data_;
+    }
+
+private:
+    unitree::robot::ChannelSubscriber<unitree_go::msg::dds_::HeightMap_> sub_;
+    std::mutex mutex_;
+    std::vector<float> data_;
+    std::chrono::steady_clock::time_point arrived_{};
+};
+
+// The perceptive walk's terrain scan (training: mjlab height_scan, Go2 Rough-Perceptive): base_link's
+// height above the ground at width x height points, raw metres (deploy.yaml clips and scales). Without
+// a fresh scan it reads flat ground at flat_height, with a warning every few seconds.
+REGISTER_OBSERVATION(height_scan)
+{
+    static HeightScanSubscriber scan(params["topic"].as<std::string>());
+    static bool first = true;
+    static bool flat = false;
+    static auto last_warn = std::chrono::steady_clock::time_point{};
+
+    const size_t n = params["width"].as<size_t>() * params["height"].as<size_t>();
+    auto values = scan.latest(n, params["max_age"].as<float>());
+    const auto now = std::chrono::steady_clock::now();
+    if (values.empty())
+    {
+        // The first call sizes the term at startup, before any scan can have arrived.
+        if (!first && (!flat || now - last_warn > std::chrono::seconds(3)))
+        {
+            spdlog::warn("height_scan: no fresh scan on {}, walking as if on flat ground.",
+                         params["topic"].as<std::string>());
+            last_warn = now;
+        }
+        flat = !first;
+        values.assign(n, params["flat_height"].as<float>());
+    }
+    else
+    {
+        if (flat) spdlog::info("height_scan: scan back on {}.", params["topic"].as<std::string>());
+        flat = false;
+    }
+    first = false;
+    return values;
 }
 
 }

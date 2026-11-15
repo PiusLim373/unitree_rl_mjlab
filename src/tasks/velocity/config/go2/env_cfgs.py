@@ -36,12 +36,13 @@ from src.tasks.velocity.mdp import (
   contact_fraction,
   feet_clearance_terrain,
   foot_clearance,
-  foot_clearance_patch,
+  foot_ground_clearance,
   self_collision_cost,
   terrain_levels_tracking,
   track_forward_velocity,
   track_lateral_velocity,
   vel_error_xy,
+  velocity_shortfall,
   yaw_rate_error_l1,
 )
 from src.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
@@ -375,10 +376,18 @@ def unitree_go2_rough_perceptive_env_cfg(play: bool = False) -> ManagerBasedRlEn
   """Create Unitree Go2 rough terrain velocity configuration with a perceptive actor.
 
   Rough-Blind's recipe (v8) with the height scan back in the actor, corrupted to
-  look like the real LiDAR height map. Feet lift by what is near them instead of
-  a blind margin: at least 8 cm above the highest ground in a small patch around
-  each foot, so flat ground needs a low swing and a stair edge a high one.
+  look like the real LiDAR height map. Feet lift 8 cm above the ground under them
+  (v8: 15 cm, a blind margin); higher over steps is left to what the scan shows.
   Stairs go up to 20 cm.
+
+  v1 measured the lift from the highest ground in a 5 x 5 ray patch (+-8 cm) around
+  each foot: it learned to keep its feet away from edges and never took a step of
+  9 cm or more, up or down.
+
+  v2's first run (single ray) still stopped at the edge of stairs and slopes it
+  could walk (it walks them with a flat scan): once it can see the step, standing
+  still pays more than walking on. A linear cost on the speed shortfall fixes the
+  balance.
   """
   cfg = unitree_go2_rough_blind_env_cfg(play=play)
 
@@ -402,29 +411,21 @@ def unitree_go2_rough_perceptive_env_cfg(play: bool = False) -> ManagerBasedRlEn
     delay_hold_prob=0.9,
   )
 
-  # A 5 x 5 patch of rays (+-8 cm) around each foot in place of v8's single ray,
-  # under the same names. Rays start 0.5 m up, so beside a step they land on its
-  # top rather than inside it. Yaw-aligned, so the patch mirrors with the robot.
-  patches = {
-    f"foot_ray_{site}": RayCastSensorCfg(
-      name=f"foot_ray_{site}",
-      frame=ObjRef(type="site", name=site, entity="robot"),
-      pattern=LiftedGridPatternCfg(size=(0.16, 0.16), resolution=0.04, z_offset=0.5),
-      ray_alignment="yaw",
-      max_distance=1.5,
-      exclude_parent_body=True,
-      include_geom_groups=(0, 1),
-    )
-    for site in ("FR", "FL", "RR", "RL")
-  }
-  cfg.scene.sensors = tuple(patches.get(s.name, s) for s in cfg.scene.sensors or ())
-  # Lift by the terrain, not a blind margin: 8 cm above the highest ground in the
-  # patch (v8: 15 cm above the ground under the foot). The critic sees the same.
+  # 8 cm above the ground under the foot (v8's single ray; v8: 15 cm). The critic
+  # sees the same clearance.
   foot_clearance_cfg = cfg.rewards["foot_clearance"]
   foot_clearance_cfg.params["target_height"] = 0.08
   cfg.observations["critic"].terms["foot_height"] = ObservationTermCfg(
-    func=foot_clearance_patch,
+    func=foot_ground_clearance,
     params={"sensor_names": foot_clearance_cfg.params["sensor_names"]},
+  )
+
+  # Every m/s short of a walking command costs, a full stop included, so stopping
+  # at a step it can see no longer pays more than walking on.
+  cfg.rewards["velocity_shortfall"] = RewardTermCfg(
+    func=velocity_shortfall,
+    weight=-2.0,
+    params={"command_name": "twist"},
   )
 
   # Stairs up to 20 cm risers (Rough-Blind: 15 cm), the height of real stairs.

@@ -107,7 +107,9 @@ FSM:
       SideFlipRight: RT + right.on_pressed
       FrontFlip: RT + up.on_pressed         # only while standing still
       BackFlip: RT + down.on_pressed
-    policy_dir: config/policy/velocity/v8sym
+    # The perceptive walk (Rough-Perceptive): needs the terrain scan on rt/height_scan, else it
+    # walks as if on flat ground. The blind walk: config/policy/velocity/v8sym
+    policy_dir: config/policy/velocity/perceptive_v2
     # The way back to JointLock only counts when all of these hold, else the press is
     # ignored with a warning and it keeps walking.
     stop_check:

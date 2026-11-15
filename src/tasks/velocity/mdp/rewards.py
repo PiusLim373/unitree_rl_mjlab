@@ -68,6 +68,27 @@ def track_forward_velocity(
   return torch.exp(-x_error / std**2)
 
 
+def velocity_shortfall(
+  env: ManagerBasedRlEnv,
+  command_name: str,
+  min_cmd_speed: float = 0.1,
+  asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
+) -> torch.Tensor:
+  """How much slower than commanded the base moves along the commanded xy direction (m/s).
+
+  Linear, so a full stop keeps costing where the exp tracking kernels have gone
+  flat. Capped at the commanded speed, zero for overshoot and below min_cmd_speed.
+  """
+  asset: Entity = env.scene[asset_cfg.name]
+  command = env.command_manager.get_command(command_name)
+  assert command is not None, f"Command '{command_name}' not found."
+  cmd = command[:, :2]
+  speed = torch.norm(cmd, dim=1)
+  along = torch.sum(asset.data.root_link_lin_vel_b[:, :2] * cmd, dim=1) / speed.clamp(min=1e-6)
+  shortfall = torch.minimum(torch.clamp(speed - along, min=0.0), speed)
+  return torch.where(speed > min_cmd_speed, shortfall, torch.zeros_like(shortfall))
+
+
 def track_angular_velocity(
   env: ManagerBasedRlEnv,
   std: float,

@@ -20,3 +20,9 @@ joystick_bits: 16 # Some game controllers may only have 8-bit accuracy
 print_scene_information: 1 # Print link, joint and sensors information of robot
 
 enable_elastic_band: 0 # Virtual spring band, used for lifting h1
+
+# Go2 perceptive walk: the training's 17 x 11 terrain scan on rt/height_scan (unitree_go HeightMap_)
+height_scan: 1            # publish it
+height_scan_markers: 1    # draw the ray hits in the viewer
+height_scan_noise: 0.0    # m, uniform +- per value (training: 0.02)
+height_scan_offset: 0.0   # m, added to every value (training: up to +-0.05, per episode)

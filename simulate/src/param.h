@@ -26,6 +26,12 @@ inline struct SimulationConfig
     int enable_elastic_band;
     int band_attached_link = 0;
 
+    // Optional (height_scan.h): the perceptive walk's terrain scan on rt/height_scan.
+    int height_scan = 1;
+    int height_scan_markers = 1;
+    double height_scan_noise = 0.0;
+    double height_scan_offset = 0.0;
+
     void load_from_yaml(const std::string &filename)
     {
         auto cfg = YAML::LoadFile(filename);
@@ -41,6 +47,10 @@ inline struct SimulationConfig
             joystick_bits = cfg["joystick_bits"].as<int>();
             print_scene_information = cfg["print_scene_information"].as<int>();
             enable_elastic_band = cfg["enable_elastic_band"].as<int>();
+            height_scan = cfg["height_scan"].as<int>(height_scan);
+            height_scan_markers = cfg["height_scan_markers"].as<int>(height_scan_markers);
+            height_scan_noise = cfg["height_scan_noise"].as<double>(height_scan_noise);
+            height_scan_offset = cfg["height_scan_offset"].as<double>(height_scan_offset);
         }
         catch(const std::exception& e)
         {

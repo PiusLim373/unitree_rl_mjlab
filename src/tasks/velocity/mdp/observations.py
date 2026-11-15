@@ -38,13 +38,13 @@ def foot_clearance(
   return torch.where(clearance < 0, torch.full_like(clearance, miss_value), clearance)
 
 
-def foot_clearance_patch(
+def foot_ground_clearance(
   env: ManagerBasedRlEnv, sensor_names: tuple[str, ...], miss_value: float = 1.0
 ) -> torch.Tensor:
-  """Foot height above the highest ground in a patch of rays around each foot.
+  """Foot height above the highest ground its ray sensor finds (one ray: the ground under it).
 
-  Same measure as ``feet_clearance_terrain`` with patch sensors, so the critic
-  sees what that reward scores. Feet whose rays all miss read ``miss_value``.
+  Same measure as ``feet_clearance_terrain``, so the critic sees what that reward
+  scores. Feet whose rays all miss read ``miss_value``.
   """
   values = []
   for name in sensor_names:

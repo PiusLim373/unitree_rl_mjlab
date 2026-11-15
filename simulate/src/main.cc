@@ -33,6 +33,7 @@
 #include "simulate.h"
 #include "array_safety.h"
 #include "unitree_sdk2_bridge.h"
+#include "height_scan.h"
 #include "param.h"
 
 #define MUJOCO_PLUGIN_DIR "mujoco_plugin"
@@ -84,6 +85,7 @@ public:
   std::vector<double> f_ = {0, 0, 0};
 };
 inline ElasticBand elastic_band;
+inline HeightScan height_scan;
 
 
 namespace
@@ -528,6 +530,9 @@ namespace
             mj_forward(m, d);
             sim.speed_changed = true;
           }
+
+          // terrain scan every 20 ms (wall clock, like the bridge's lowstate)
+          height_scan.update(m, d);
         }
       } // release std::lock_guard<std::mutex>
     }
@@ -585,6 +590,10 @@ void *UnitreeSdk2BridgeThread(void *arg)
   }
 
   unitree::robot::ChannelFactory::Instance()->Init(param::config.domain_id, param::config.interface);
+  if (param::config.height_scan == 1) {
+    height_scan.start(param::config.height_scan_noise, param::config.height_scan_offset,
+                      param::config.height_scan_markers == 1);
+  }
 
 
   int body_id = mj_name2id(m, mjOBJ_BODY, "torso_link");
@@ -682,6 +691,7 @@ int main(int argc, char **argv)
   auto sim = std::make_unique<mj::Simulate>(
     std::make_unique<mj::GlfwAdapter>(),
     &cam, &opt, &pert, /* is_passive = */ false);
+  sim->user_scn = height_scan.scene();  // the scan's hit markers
 
   std::thread unitree_thread(UnitreeSdk2BridgeThread, nullptr);
 

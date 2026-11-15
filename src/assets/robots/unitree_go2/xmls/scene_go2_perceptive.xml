@@ -1,0 +1,12 @@
+<mujoco model="scene_go2_perceptive">
+  <!-- Go2 Sim2Sim scene for the perceptive walk: the test terrain of scene_go2_terrain.xml (10 and 15 cm
+       stairs, 15 and 20 deg ramps) plus, further left (y = +5.0), a stair pyramid with 4 x 20 cm risers
+       (the training's tallest), 0.3 m treads, 1.8 m top. The robot starts at the origin facing +x. -->
+  <include file="scene_go2_terrain.xml"/>
+  <worldbody>
+    <geom name="stairs20_step1" type="box" pos="3.3000 5.0000 0.1000" size="1.8000 0.7500 0.1000" rgba="0.65 0.55 0.4 1"/>
+    <geom name="stairs20_step2" type="box" pos="3.3000 5.0000 0.2000" size="1.5000 0.7500 0.2000" rgba="0.65 0.55 0.4 1"/>
+    <geom name="stairs20_step3" type="box" pos="3.3000 5.0000 0.3000" size="1.2000 0.7500 0.3000" rgba="0.65 0.55 0.4 1"/>
+    <geom name="stairs20_step4" type="box" pos="3.3000 5.0000 0.4000" size="0.9000 0.7500 0.4000" rgba="0.65 0.55 0.4 1"/>
+  </worldbody>
+</mujoco>
