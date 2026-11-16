@@ -1,0 +1,29 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import torch
+
+from mjlab.utils.lab_api.math import subtract_frame_transforms
+
+from .commands import TcpPoseCommand, rot6d
+
+if TYPE_CHECKING:
+  from mjlab.envs.manager_based_rl_env import ManagerBasedRlEnv
+
+
+def tcp_pose_b(env: ManagerBasedRlEnv, command_name: str) -> torch.Tensor:
+  """Current TCP pose in the body frame: position (3) and rotation (6). On the robot
+  this is the arm's forward kinematics."""
+  term: TcpPoseCommand = env.command_manager.get_term(command_name)
+  pos_b, quat_b = subtract_frame_transforms(
+    term.robot.data.root_link_pos_w, term.robot.data.root_link_quat_w, term.tcp_pos_w, term.tcp_quat_w
+  )
+  return torch.cat([pos_b, rot6d(quat_b)], dim=1)
+
+
+def payload_mass(env: ManagerBasedRlEnv, command_name: str) -> torch.Tensor:
+  """Mass held at the TCP (kg), for the critic."""
+  term: TcpPoseCommand = env.command_manager.get_term(command_name)
+  body = term.robot.find_bodies("z1_payload")[0][0]
+  return env.sim.model.body_mass[:, term.robot.indexing.body_ids[body]].unsqueeze(1)
