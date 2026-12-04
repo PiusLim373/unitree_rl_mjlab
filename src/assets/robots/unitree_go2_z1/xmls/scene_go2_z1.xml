@@ -4,7 +4,7 @@
 
   <option impratio="100" cone="elliptic"/>
 
-  <size nkey="2"/>
+  <size nkey="1"/>
 
   <visual>
     <global azimuth="-140" elevation="-20"/>
@@ -97,6 +97,55 @@
 
   <worldbody>
     <geom name="floor" size="0 0 0.05" type="plane" material="groundplane"/>
+    <geom name="bump_0_0" size="0.1 0.1 0.00798874" pos="1.9 0.7 0.00798874" type="box" rgba="0.639489 0.607514 0.543565 1"/>
+    <geom name="bump_0_1" size="0.1 0.1 0.00523372" pos="1.9 0.9 0.00523372" type="box" rgba="0.514729 0.488993 0.43752 1"/>
+    <geom name="bump_0_2" size="0.1 0.1 0.00582329" pos="1.9 1.1 0.00582329" type="box" rgba="0.551234 0.523672 0.468549 1"/>
+    <geom name="bump_0_3" size="0.1 0.1 0.00759469" pos="1.9 1.3 0.00759469" type="box" rgba="0.525828 0.499537 0.446954 1"/>
+    <geom name="bump_0_4" size="0.1 0.1 0.00559788" pos="1.9 1.5 0.00559788" type="box" rgba="0.595846 0.566053 0.506469 1"/>
+    <geom name="bump_0_5" size="0.1 0.1 0.00840273" pos="1.9 1.7 0.00840273" type="box" rgba="0.576172 0.547363 0.489746 1"/>
+    <geom name="bump_0_6" size="0.1 0.1 0.00433195" pos="1.9 1.9 0.00433195" type="box" rgba="0.638951 0.607004 0.543108 1"/>
+    <geom name="bump_1_0" size="0.1 0.1 0.0065194" pos="2.1 0.7 0.0065194" type="box" rgba="0.512627 0.486995 0.435733 1"/>
+    <geom name="bump_1_1" size="0.1 0.1 0.00841335" pos="2.1 0.9 0.00841335" type="box" rgba="0.695696 0.660912 0.591342 1"/>
+    <geom name="bump_1_2" size="0.1 0.1 0.00776641" pos="2.1 1.1 0.00776641" type="box" rgba="0.675541 0.641764 0.57421 1"/>
+    <geom name="bump_1_3" size="0.1 0.1 0.00451596" pos="2.1 1.3 0.00451596" type="box" rgba="0.632458 0.600835 0.537589 1"/>
+    <geom name="bump_1_4" size="0.1 0.1 0.00834245" pos="2.1 1.5 0.00834245" type="box" rgba="0.620996 0.589946 0.527847 1"/>
+    <geom name="bump_1_5" size="0.1 0.1 0.00556893" pos="2.1 1.7 0.00556893" type="box" rgba="0.475175 0.451417 0.403899 1"/>
+    <geom name="bump_1_6" size="0.1 0.1 0.00532212" pos="2.1 1.9 0.00532212" type="box" rgba="0.602722 0.572586 0.512313 1"/>
+    <geom name="bump_2_0" size="0.1 0.1 0.00843457" pos="2.3 0.7 0.00843457" type="box" rgba="0.691652 0.657069 0.587904 1"/>
+    <geom name="bump_2_1" size="0.1 0.1 0.00560056" pos="2.3 0.9 0.00560056" type="box" rgba="0.666327 0.633011 0.566378 1"/>
+    <geom name="bump_2_2" size="0.1 0.1 0.0041932" pos="2.3 1.1 0.0041932" type="box" rgba="0.651257 0.618694 0.553568 1"/>
+    <geom name="bump_2_3" size="0.1 0.1 0.00606655" pos="2.3 1.3 0.00606655" type="box" rgba="0.45351 0.430835 0.385484 1"/>
+    <geom name="bump_2_4" size="0.1 0.1 0.00717808" pos="2.3 1.5 0.00717808" type="box" rgba="0.549706 0.522221 0.46725 1"/>
+    <geom name="bump_2_5" size="0.1 0.1 0.00786149" pos="2.3 1.7 0.00786149" type="box" rgba="0.617038 0.586186 0.524483 1"/>
+    <geom name="bump_2_6" size="0.1 0.1 0.00250743" pos="2.3 1.9 0.00250743" type="box" rgba="0.573394 0.544725 0.487385 1"/>
+    <geom name="bump_3_0" size="0.1 0.1 0.00813942" pos="2.5 0.7 0.00813942" type="box" rgba="0.510978 0.485429 0.434331 1"/>
+    <geom name="bump_3_1" size="0.1 0.1 0.00461383" pos="2.5 0.9 0.00461383" type="box" rgba="0.667618 0.634237 0.567475 1"/>
+    <geom name="bump_3_2" size="0.1 0.1 0.00374194" pos="2.5 1.1 0.00374194" type="box" rgba="0.591878 0.562284 0.503096 1"/>
+    <geom name="bump_3_3" size="0.1 0.1 0.004051" pos="2.5 1.3 0.004051" type="box" rgba="0.691885 0.657291 0.588102 1"/>
+    <geom name="bump_3_4" size="0.1 0.1 0.00772067" pos="2.5 1.5 0.00772067" type="box" rgba="0.561992 0.533893 0.477694 1"/>
+    <geom name="bump_3_5" size="0.1 0.1 0.0030229" pos="2.5 1.7 0.0030229" type="box" rgba="0.530014 0.503513 0.450512 1"/>
+    <geom name="bump_3_6" size="0.1 0.1 0.00580161" pos="2.5 1.9 0.00580161" type="box" rgba="0.683208 0.649048 0.580727 1"/>
+    <geom name="bump_4_0" size="0.1 0.1 0.00320888" pos="2.7 0.7 0.00320888" type="box" rgba="0.587817 0.558426 0.499644 1"/>
+    <geom name="bump_4_1" size="0.1 0.1 0.00709265" pos="2.7 0.9 0.00709265" type="box" rgba="0.58686 0.557517 0.498831 1"/>
+    <geom name="bump_4_2" size="0.1 0.1 0.00779403" pos="2.7 1.1 0.00779403" type="box" rgba="0.585071 0.555817 0.49731 1"/>
+    <geom name="bump_4_3" size="0.1 0.1 0.00876495" pos="2.7 1.3 0.00876495" type="box" rgba="0.600796 0.570757 0.510677 1"/>
+    <geom name="bump_4_4" size="0.1 0.1 0.00631951" pos="2.7 1.5 0.00631951" type="box" rgba="0.561247 0.533185 0.47706 1"/>
+    <geom name="bump_4_5" size="0.1 0.1 0.00637586" pos="2.7 1.7 0.00637586" type="box" rgba="0.546225 0.518914 0.464291 1"/>
+    <geom name="bump_4_6" size="0.1 0.1 0.00624173" pos="2.7 1.9 0.00624173" type="box" rgba="0.522582 0.496453 0.444195 1"/>
+    <geom name="bump_5_0" size="0.1 0.1 0.00373104" pos="2.9 0.7 0.00373104" type="box" rgba="0.496682 0.471848 0.42218 1"/>
+    <geom name="bump_5_1" size="0.1 0.1 0.00648303" pos="2.9 0.9 0.00648303" type="box" rgba="0.614165 0.583457 0.52204 1"/>
+    <geom name="bump_5_2" size="0.1 0.1 0.00559745" pos="2.9 1.1 0.00559745" type="box" rgba="0.472456 0.448833 0.401588 1"/>
+    <geom name="bump_5_3" size="0.1 0.1 0.00742443" pos="2.9 1.3 0.00742443" type="box" rgba="0.669193 0.635733 0.568814 1"/>
+    <geom name="bump_5_4" size="0.1 0.1 0.00850198" pos="2.9 1.5 0.00850198" type="box" rgba="0.660615 0.627584 0.561523 1"/>
+    <geom name="bump_5_5" size="0.1 0.1 0.00833813" pos="2.9 1.7 0.00833813" type="box" rgba="0.680771 0.646732 0.578655 1"/>
+    <geom name="bump_5_6" size="0.1 0.1 0.0060139" pos="2.9 1.9 0.0060139" type="box" rgba="0.547824 0.520433 0.46565 1"/>
+    <geom name="bump_6_0" size="0.1 0.1 0.00708434" pos="3.1 0.7 0.00708434" type="box" rgba="0.518909 0.492963 0.441072 1"/>
+    <geom name="bump_6_1" size="0.1 0.1 0.00777559" pos="3.1 0.9 0.00777559" type="box" rgba="0.662372 0.629253 0.563016 1"/>
+    <geom name="bump_6_2" size="0.1 0.1 0.00831775" pos="3.1 1.1 0.00831775" type="box" rgba="0.59745 0.567578 0.507833 1"/>
+    <geom name="bump_6_3" size="0.1 0.1 0.00867347" pos="3.1 1.3 0.00867347" type="box" rgba="0.594924 0.565178 0.505685 1"/>
+    <geom name="bump_6_4" size="0.1 0.1 0.00542866" pos="3.1 1.5 0.00542866" type="box" rgba="0.615061 0.584308 0.522802 1"/>
+    <geom name="bump_6_5" size="0.1 0.1 0.00897568" pos="3.1 1.7 0.00897568" type="box" rgba="0.679235 0.645274 0.57735 1"/>
+    <geom name="bump_6_6" size="0.1 0.1 0.00765661" pos="3.1 1.9 0.00765661" type="box" rgba="0.470593 0.447064 0.400004 1"/>
     <light pos="1 0 3.5" dir="0 0 -1" type="directional"/>
     <body name="base_link" childclass="go2" pos="0 0 0.445">
       <inertial pos="0.021112 0 -0.005366" quat="-0.000543471 0.713435 -0.00173769 0.700719" mass="6.921" diaginertia="0.107027 0.0980771 0.0244531"/>
@@ -252,14 +301,17 @@
                     <body name="z1_gripper_stator" pos="0.051 0 0">
                       <inertial pos="0.0476443 -0.00035819 -0.00249162" quat="0.361646 0.6319 0.475432 0.493842" mass="0.526037" diaginertia="0.000686526 0.000682432 0.000366943"/>
                       <geom class="z1_z1_visual" material="z1_z1_dark" mesh="z1_z1_GripperStator"/>
-                      <geom name="z1_gripper_collision" class="z1_z1_collision" size="0.078 0.041 0.0345" pos="0.071 0 -0.002" type="box"/>
+                      <geom name="z1_gripper_collision" class="z1_z1_collision" size="0.04 0.041 0.0345" pos="0.033 0 -0.002" type="box"/>
+                      <geom name="z1_jaw_fixed_collision" size="0.038 0.035 0.0125" pos="0.111 0 -0.0225" type="box" condim="4" group="3" priority="2" friction="1.5 0.02 0.002" density="0"/>
                       <site name="z1_tcp" pos="0.135 0 0" size="0.01"/>
                       <body name="z1_payload" pos="0.135 0 0">
                         <inertial pos="0 0 0" mass="0.001" diaginertia="1e-07 1e-07 1e-07"/>
                       </body>
                       <body name="z1_gripper_mover" pos="0.049 0 0">
                         <inertial pos="0.0132063 0.00476708 0.00380534" quat="0.0631093 0.669067 -0.0615783 0.737953" mass="0.276213" diaginertia="0.000359044 0.000270888 0.000172378"/>
+                        <joint name="z1_jointGripper" pos="0 0 0" axis="0 1 0" range="-1.5708 0" armature="0.01" damping="0.2" frictionloss="0.1"/>
                         <geom class="z1_z1_visual" material="z1_z1_dark" mesh="z1_z1_GripperMover"/>
+                        <geom name="z1_jaw_moving_collision" size="0.04 0.035 0.0115" pos="0.06 0 0.0035" type="box" condim="4" group="3" priority="2" friction="1.5 0.02 0.002" density="0"/>
                       </body>
                     </body>
                   </body>
@@ -268,6 +320,89 @@
             </body>
           </body>
         </body>
+      </body>
+    </body>
+    <body name="table" pos="1.1 0 0">
+      <geom name="table_top" size="0.25 0.35 0.015" pos="0 0 0.335" type="box" rgba="0.6 0.45 0.3 1"/>
+      <geom name="table_leg0" size="0.015 0.015 0.16" pos="0.22 0.32 0.16" type="box" rgba="0.6 0.45 0.3 1"/>
+      <geom name="table_leg1" size="0.015 0.015 0.16" pos="0.22 -0.32 0.16" type="box" rgba="0.6 0.45 0.3 1"/>
+      <geom name="table_leg2" size="0.015 0.015 0.16" pos="-0.22 0.32 0.16" type="box" rgba="0.6 0.45 0.3 1"/>
+      <geom name="table_leg3" size="0.015 0.015 0.16" pos="-0.22 -0.32 0.16" type="box" rgba="0.6 0.45 0.3 1"/>
+    </body>
+    <body name="cube" pos="1 0.18 0.372">
+      <joint type="free"/>
+      <geom name="cube" size="0.02 0.02 0.02" type="box" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.1" rgba="0.85 0.2 0.2 1"/>
+    </body>
+    <body name="can" pos="1 0 0.402">
+      <joint type="free"/>
+      <geom name="can" size="0.03 0.05" type="cylinder" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.2" rgba="0.2 0.4 0.85 1"/>
+    </body>
+    <body name="ball" pos="1 -0.18 0.382">
+      <joint type="free"/>
+      <geom name="ball" size="0.03" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.05" rgba="0.95 0.8 0.1 1"/>
+    </body>
+    <body name="block" pos="0.8 0.45 0.032">
+      <joint type="free"/>
+      <geom name="block" size="0.03 0.03 0.03" type="box" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.15" rgba="0.3 0.75 0.3 1"/>
+    </body>
+    <body name="floor_can" pos="0.75 -0.45 0.042">
+      <joint type="free"/>
+      <geom name="floor_can" size="0.03 0.04" type="cylinder" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.1" rgba="0.95 0.5 0.1 1"/>
+    </body>
+    <body name="floor_ball" pos="0.6 -0.7 0.037">
+      <joint type="free"/>
+      <geom name="floor_ball" size="0.035" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.05" rgba="0.6 0.3 0.8 1"/>
+    </body>
+    <body name="floor_brick" pos="0.6 0.7 0.027" quat="0.965926 0 0 0.258819">
+      <joint type="free"/>
+      <geom name="floor_brick" size="0.03 0.02 0.025" type="box" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.1" rgba="0.2 0.75 0.8 1"/>
+    </body>
+    <body name="floor_stick" pos="0.7 0.25 0.017" quat="0.92388 0 0 0.382683">
+      <joint type="free"/>
+      <geom name="floor_stick" size="0.015 0.075" quat="0.707107 0 0.707107 0" type="capsule" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.05" rgba="0.9 0.9 0.9 1"/>
+    </body>
+    <body name="drag_box" pos="1.5 1.3 0.002">
+      <joint type="free"/>
+      <geom name="drag_box" size="0.15 0.1 0.06" pos="0 0 0.09" type="box" mass="0.35" rgba="0.75 0.6 0.4 1"/>
+      <geom name="drag_runner0" size="0.025 0.125" pos="0 0.07 0.025" quat="0.707107 0 0.707107 0" type="capsule" priority="2" friction="0.5" mass="0.025" rgba="0.15 0.15 0.15 1"/>
+      <geom name="drag_runner1" size="0.025 0.125" pos="0 -0.07 0.025" quat="0.707107 0 0.707107 0" type="capsule" priority="2" friction="0.5" mass="0.025" rgba="0.15 0.15 0.15 1"/>
+      <geom name="drag_post0" size="0.008 0.065" pos="0.1 0 0.215" quat="0 1 0 0" type="capsule" mass="0.02" rgba="0.15 0.15 0.15 1"/>
+      <geom name="drag_post1" size="0.008 0.065" pos="-0.1 0 0.215" quat="0 1 0 0" type="capsule" mass="0.02" rgba="0.15 0.15 0.15 1"/>
+      <geom name="drag_handle" size="0.012 0.1" pos="0 0 0.28" quat="0.707107 0 0.707107 0" type="capsule" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.03" rgba="0.15 0.15 0.15 1"/>
+    </body>
+    <body name="tote" pos="0.8 1 0.002">
+      <joint type="free"/>
+      <geom name="tote_floor" size="0.15 0.1 0.005" pos="0 0 0.005" type="box" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.1" rgba="0.25 0.45 0.7 1"/>
+      <geom name="tote_wall0" size="0.15 0.005 0.06" pos="0 0.095 0.06" type="box" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.05" rgba="0.25 0.45 0.7 1"/>
+      <geom name="tote_wall1" size="0.15 0.005 0.06" pos="0 -0.095 0.06" type="box" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.05" rgba="0.25 0.45 0.7 1"/>
+      <geom name="tote_wall2" size="0.005 0.1 0.06" pos="0.145 0 0.06" type="box" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.05" rgba="0.25 0.45 0.7 1"/>
+      <geom name="tote_wall3" size="0.005 0.1 0.06" pos="-0.145 0 0.06" type="box" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.05" rgba="0.25 0.45 0.7 1"/>
+      <geom name="tote_post0" size="0.008 0.085" pos="0.13 0 0.205" quat="0 1 0 0" type="capsule" mass="0.02" rgba="0.15 0.15 0.15 1"/>
+      <geom name="tote_post1" size="0.008 0.085" pos="-0.13 0 0.205" quat="0 1 0 0" type="capsule" mass="0.02" rgba="0.15 0.15 0.15 1"/>
+      <geom name="tote_handle" size="0.012 0.13" pos="0 0 0.29" quat="0.707107 0 0.707107 0" type="capsule" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.04" rgba="0.15 0.15 0.15 1"/>
+    </body>
+    <body name="cart" pos="0.8 -1 0">
+      <joint name="cart_x" pos="0 0 0" axis="1 0 0" type="slide" damping="8"/>
+      <joint name="cart_y" pos="0 0 0" axis="0 1 0" type="slide" damping="8"/>
+      <joint name="cart_yaw" pos="0 0 0" axis="0 0 1" damping="1"/>
+      <geom name="cart_deck" size="0.25 0.18 0.02" pos="0 0 0.08" type="box" mass="2" rgba="0.6 0.6 0.65 1"/>
+      <geom name="cart_wheel0" size="0.03 0.01" pos="0.2 0.15 0.03" quat="0.707107 0.707107 0 0" type="cylinder" contype="0" conaffinity="0" mass="0.05" rgba="0.15 0.15 0.15 1"/>
+      <geom name="cart_wheel1" size="0.03 0.01" pos="0.2 -0.15 0.03" quat="0.707107 0.707107 0 0" type="cylinder" contype="0" conaffinity="0" mass="0.05" rgba="0.15 0.15 0.15 1"/>
+      <geom name="cart_wheel2" size="0.03 0.01" pos="-0.2 0.15 0.03" quat="0.707107 0.707107 0 0" type="cylinder" contype="0" conaffinity="0" mass="0.05" rgba="0.15 0.15 0.15 1"/>
+      <geom name="cart_wheel3" size="0.03 0.01" pos="-0.2 -0.15 0.03" quat="0.707107 0.707107 0 0" type="cylinder" contype="0" conaffinity="0" mass="0.05" rgba="0.15 0.15 0.15 1"/>
+      <geom name="cart_post0" size="0.012 0.175" pos="-0.24 0.15 0.275" quat="0 1 0 0" type="capsule" mass="0.1" rgba="0.6 0.6 0.65 1"/>
+      <geom name="cart_post1" size="0.012 0.175" pos="-0.24 -0.15 0.275" quat="0 1 0 0" type="capsule" mass="0.1" rgba="0.6 0.6 0.65 1"/>
+      <geom name="cart_handle" size="0.014 0.17" pos="-0.24 0 0.45" quat="0.707107 -0.707107 0 0" type="capsule" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.05" rgba="0.15 0.15 0.15 1"/>
+    </body>
+    <body name="cabinet" pos="-1.25 0 0">
+      <geom name="cabinet_body" size="0.2 0.28 0.25" pos="0 0 0.25" type="box" rgba="0.6 0.45 0.3 1"/>
+      <body name="drawer" pos="0.2 0 0.32">
+        <joint name="drawer" pos="0 0 0" axis="1 0 0" type="slide" range="0 0.3" damping="5"/>
+        <geom name="drawer_front" size="0.01 0.25 0.08" pos="0.012 0 0" type="box" mass="0.5" rgba="0.7 0.55 0.38 1"/>
+        <geom name="drawer_box" size="0.18 0.23 0.07" pos="-0.17 0 0" type="box" contype="0" conaffinity="0" mass="0.5" rgba="0.5 0.38 0.25 1"/>
+        <geom name="drawer_post0" size="0.008 0.02" pos="0.04 0.08 0" quat="0.707107 0 -0.707107 0" type="capsule" mass="0.01" rgba="0.15 0.15 0.15 1"/>
+        <geom name="drawer_post1" size="0.008 0.02" pos="0.04 -0.08 0" quat="0.707107 0 -0.707107 0" type="capsule" mass="0.01" rgba="0.15 0.15 0.15 1"/>
+        <geom name="drawer_handle" size="0.011 0.09" pos="0.06 0 0" quat="0.707107 -0.707107 0 0" type="capsule" condim="4" priority="2" friction="1.5 0.02 0.002" mass="0.02" rgba="0.15 0.15 0.15 1"/>
       </body>
     </body>
   </worldbody>
@@ -291,6 +426,7 @@
     <general name="z1_joint4" joint="z1_joint4" ctrllimited="true" ctrlrange="-30 30"/>
     <general name="z1_joint5" joint="z1_joint5" ctrllimited="true" ctrlrange="-30 30"/>
     <general name="z1_joint6" joint="z1_joint6" ctrllimited="true" ctrlrange="-30 30"/>
+    <general name="z1_jointGripper" joint="z1_jointGripper" ctrllimited="true" ctrlrange="-5 5"/>
   </actuator>
 
   <sensor>
@@ -312,6 +448,7 @@
     <jointpos joint="z1_joint4" name="z1_joint4_pos"/>
     <jointpos joint="z1_joint5" name="z1_joint5_pos"/>
     <jointpos joint="z1_joint6" name="z1_joint6_pos"/>
+    <jointpos joint="z1_jointGripper" name="z1_jointGripper_pos"/>
     <jointvel joint="FR_hip_joint" name="FR_hip_vel"/>
     <jointvel joint="FR_thigh_joint" name="FR_thigh_vel"/>
     <jointvel joint="FR_calf_joint" name="FR_calf_vel"/>
@@ -330,6 +467,7 @@
     <jointvel joint="z1_joint4" name="z1_joint4_vel"/>
     <jointvel joint="z1_joint5" name="z1_joint5_vel"/>
     <jointvel joint="z1_joint6" name="z1_joint6_vel"/>
+    <jointvel joint="z1_jointGripper" name="z1_jointGripper_vel"/>
     <jointactuatorfrc joint="FR_hip_joint" name="FR_hip_torque" noise="0.01"/>
     <jointactuatorfrc joint="FR_thigh_joint" name="FR_thigh_torque" noise="0.01"/>
     <jointactuatorfrc joint="FR_calf_joint" name="FR_calf_torque" noise="0.01"/>
@@ -348,6 +486,7 @@
     <jointactuatorfrc joint="z1_joint4" name="z1_joint4_torque" noise="0.01"/>
     <jointactuatorfrc joint="z1_joint5" name="z1_joint5_torque" noise="0.01"/>
     <jointactuatorfrc joint="z1_joint6" name="z1_joint6_torque" noise="0.01"/>
+    <jointactuatorfrc joint="z1_jointGripper" name="z1_jointGripper_torque" noise="0.01"/>
     <framequat objtype="site" objname="imu" name="imu_quat"/>
     <gyro site="imu" name="imu_gyro"/>
     <accelerometer site="imu" name="imu_acc"/>
@@ -360,7 +499,6 @@
   </sensor>
 
   <keyframe>
-    <key name="home" qpos="0 0 0.27 1 0 0 0 0 0.9 -1.8 0 0.9 -1.8 0 0.9 -1.8 0 0.9 -1.8 0 0 0 0 0 0" ctrl="0 0.9 -1.8 0 0.9 -1.8 0 0.9 -1.8 0 0.9 -1.8 0 0 0 0 0 0"/>
-    <key name="start" qpos="0 0 0.21203 1 0 0 0 0 1.36 -2.65 0 1.36 -2.65 0 1.36 -2.65 0 1.36 -2.65 0 0 0 0 0 0"/>
+    <key name="start" qpos="0 0 0.21203 1 0 0 0 0 1.36 -2.65 0 1.36 -2.65 0 1.36 -2.65 0 1.36 -2.65 0 0 0 0 0 0 0 1 0.18 0.372 1 0 0 0 1 0 0.402 1 0 0 0 1 -0.18 0.382 1 0 0 0 0.8 0.45 0.032 1 0 0 0 0.75 -0.45 0.042 1 0 0 0 0.6 -0.7 0.037 1 0 0 0 0.6 0.7 0.027 0.965926 0 0 0.258819 0.7 0.25 0.017 0.92388 0 0 0.382683 1.5 1.3 0.002 1 0 0 0 0.8 1 0.002 1 0 0 0 0 0 0 0"/>
   </keyframe>
 </mujoco>

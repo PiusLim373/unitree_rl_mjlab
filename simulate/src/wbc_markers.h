@@ -51,8 +51,11 @@ public:
             model_ = m;
             base_ = mj_name2id(m, mjOBJ_BODY, "base_link");
             tcp_ = mj_name2id(m, mjOBJ_SITE, "z1_tcp");
+            const int jaw = mj_name2id(m, mjOBJ_JOINT, "z1_jointGripper");
+            jaw_ = jaw < 0 ? -1 : m->jnt_qposadr[jaw];
         }
         if (tcp_ < 0 || base_ < 0) return;
+        if (jaw_ >= 0) jaw_q_ = d->qpos[jaw_];
         const mjtNum* tcp_pos = d->site_xpos + 3 * tcp_;
         const mjtNum* tcp_mat = d->site_xmat + 9 * tcp_;
         add_frame(tcp_pos, tcp_mat, 0.10, 0.003, 0.4f);
@@ -110,6 +113,35 @@ public:
 
     const mjvGeom* geoms() const { return geoms_.data(); }
     int ngeom() const { return ngeom_; }
+
+    // A scene with the arm is loaded (physics thread, after update).
+    bool arm_scene() const { return tcp_ >= 0 && base_ >= 0; }
+
+    // go2_z1_ctrl's combos (its main.cpp and config.yaml) and the marker legend for the viewer's
+    // corner, with PS pad names or Unitree / Xbox ones, and the jaw's opening (physics thread).
+    void hints(bool ps, std::string& labels, std::string& values) const
+    {
+        const std::string a = ps ? "Cross" : "A", b = ps ? "Circle" : "B", x = ps ? "Tri" : "X",
+                          y = ps ? "Square" : "Y", start = ps ? "Options" : "Start";
+        labels = "L2+" + a + "\n" + start + "\nL2+" + b + "\nSticks, D-pad\nR1+" + a + "\nR1+" + y + "/" + x + "/" + b +
+                 "\nR1+L1\nSpaceMouse\nMouse buttons\nAxes\n";
+        values = "stand up\n"
+                 "JointLock <-> WBC walk\n"
+                 "damping\n"
+                 "walk, turn; drive\n"
+                 "arm home\n"
+                 "arm presets 1-3\n"
+                 "rotation on/off\n"
+                 "move, turn the target\n"
+                 "L open, R close gripper\n"
+                 "thin gripper, thick target\n";
+        if (jaw_ < 0) return;
+        labels += "Gripper";
+        const double open = -jaw_q_ * 180.0 / M_PI;
+        char buf[64];
+        std::snprintf(buf, sizeof(buf), open < 2.0 ? "closed" : "open %.0f deg", open);
+        values += buf;
+    }
 
     // The numbers for the viewer (two columns: labels, values); false while no target arrives.
     bool text(std::string& labels, std::string& values) const
@@ -185,13 +217,14 @@ private:
     std::array<float, 10> target_{};
     std::chrono::steady_clock::time_point arrived_{};
     const mjModel* model_ = nullptr;
-    int base_ = -1, tcp_ = -1;
+    int base_ = -1, tcp_ = -1, jaw_ = -1;   // jaw_: the gripper joint's qpos address
     std::array<mjvGeom, kGeoms> geoms_{};
     int ngeom_ = 0;
 
     // Physics thread only.
     std::array<float, 10> t_{};
     bool live_ = false;
+    double jaw_q_ = 0.0;
     double pos_err_ = 0.0, ori_err_ = 0.0;
     double hold_start_ = 0.0, next_sample_ = 0.0, hold_time_ = 0.0, sum_pos_ = 0.0, sum_ori_ = 0.0;
     int hold_n_ = 0, within_ = 0;

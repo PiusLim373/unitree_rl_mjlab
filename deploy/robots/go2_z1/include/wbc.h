@@ -29,6 +29,7 @@
 #include "param.h"
 #include "unitree_articulation.h"
 #include "Types.h"
+#include "gripper.h"
 
 namespace wbc
 {
@@ -271,8 +272,9 @@ private:
 
 // The cap's latest motion from spacenavd (libspnav: x right, y up, z away from you, rotations
 // about those), as heading-frame rates (x forward, y left, z up; ROS spacenav's mapping) in
-// [-1, 1] after the deadzone, plus button presses since the last read. No motion event for
-// `timeout` s reads as a released cap. Reconnects by itself if spacenavd isn't there yet.
+// [-1, 1] after the deadzone, plus the gripper button pressed last since the last read (open /
+// close). No motion event for `timeout` s reads as a released cap. Reconnects by itself if
+// spacenavd isn't there yet.
 class SpaceMouse
 {
 public:
@@ -281,6 +283,7 @@ public:
         Vec3 lin = Vec3::Zero(), ang = Vec3::Zero();
         int home = 0, rotation_toggle = 0;  // presses since the last read
         int preset = 0;                     // arm preset asked for (1-based), 0 = none
+        int gripper = 0;                    // +1 open, -1 close (the last press), 0 none
     };
 
     explicit SpaceMouse(const YAML::Node & cfg)
@@ -291,8 +294,8 @@ public:
         print_raw_ = cfg["print_raw"].as<bool>(false);
         const auto signs = cfg["signs"].as<std::vector<float>>();
         for (int i = 0; i < 6; ++i) signs_[i] = signs[i];
-        home_button_ = cfg["home_button"].as<int>();
-        rotation_button_ = cfg["rotation_button"].as<int>();
+        open_button_ = cfg["open_button"].as<int>();
+        close_button_ = cfg["close_button"].as<int>();
         thread_ = std::thread([this] { loop(); });
     }
 
@@ -306,8 +309,7 @@ public:
     {
         std::lock_guard<std::mutex> lock(mutex_);
         Input in;
-        in.home = std::exchange(home_presses_, 0);
-        in.rotation_toggle = std::exchange(rotation_presses_, 0);
+        in.gripper = std::exchange(gripper_, 0);
         const std::chrono::duration<float> age = std::chrono::steady_clock::now() - last_motion_;
         if (age.count() > timeout_) return in;
         auto shape = [this](float raw) {
@@ -324,7 +326,7 @@ public:
     void clear()
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        home_presses_ = rotation_presses_ = 0;
+        gripper_ = 0;
     }
 
 private:
@@ -333,19 +335,20 @@ private:
     float full_scale_, deadzone_, timeout_;
     bool print_raw_ = false;
     std::array<float, 6> signs_{};
-    int home_button_, rotation_button_;
+    int open_button_, close_button_;
     std::mutex mutex_;
     std::array<float, 6> raw_{};
     std::chrono::steady_clock::time_point last_motion_{};
-    int home_presses_ = 0, rotation_presses_ = 0;
+    int gripper_ = 0;
     std::atomic<bool> running_{true};
     std::thread thread_;
 };
 
 // The same input over DDS (unitree_go HeightMap_, data = lin x y z, ang x y z in [-1, 1] in the
 // heading frame, then home and rotation-toggle press counts, counting up; optionally a preset
-// press count, counting up, and the preset asked for, 1-based): a SpaceMouse on another computer,
-// or a test script. Rates older than timeout s read 0.
+// press count, counting up, and the preset asked for, 1-based; then a gripper press count,
+// counting up, and +1 open / -1 close): a SpaceMouse on another computer, or a test script.
+// Rates older than timeout s read 0.
 class RemoteInput
 {
 public:
@@ -365,16 +368,18 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
         SpaceMouse::Input in;
         if (arrived_ == std::chrono::steady_clock::time_point{}) return in;
-        const int home = int(data_[6]), toggle = int(data_[7]), preset = int(data_[8]);
+        const int home = int(data_[6]), toggle = int(data_[7]), preset = int(data_[8]), grip = int(data_[10]);
         if (seen_) {
             in.home = std::max(0, home - home_);
             in.rotation_toggle = std::max(0, toggle - toggle_);
             if (preset > preset_) in.preset = int(data_[9]);
+            if (grip > grip_) in.gripper = data_[11] > 0.0f ? 1 : -1;
         }
         seen_ = true;
         home_ = home;
         toggle_ = toggle;
         preset_ = preset;
+        grip_ = grip;
         const std::chrono::duration<float> age = std::chrono::steady_clock::now() - arrived_;
         if (age.count() > timeout_) return in;
         auto clamp = [](float v) { return std::clamp(v, -1.0f, 1.0f); };
@@ -393,10 +398,10 @@ private:
     float timeout_;
     unitree::robot::ChannelSubscriber<unitree_go::msg::dds_::HeightMap_> sub_;
     std::mutex mutex_;
-    std::array<float, 10> data_{};
+    std::array<float, 12> data_{};
     std::chrono::steady_clock::time_point arrived_{};
     bool seen_ = false;
-    int home_ = 0, toggle_ = 0, preset_ = 0;
+    int home_ = 0, toggle_ = 0, preset_ = 0, grip_ = 0;
 };
 
 // An arm pose the gamepad glides the target to (config.yaml arm_presets), in the heading frame.
@@ -584,14 +589,21 @@ public:
             in.home += far.home;
             in.rotation_toggle += far.rotation_toggle;
             if (far.preset > 0) in.preset = far.preset;
-            // Gamepad: R1 + Y home, R1 + X / B / A presets 1-3 (on press).
-            for (int k = 0; k < 4; ++k)
+            if (far.gripper != 0) in.gripper = far.gripper;
+            // Gamepad (on press): R1 + A home, R1 + Y / X / B presets 1-3, R1 + L1 rotation on / off.
+            for (int k = 0; k < 5; ++k)
             {
                 if (!pad[k] || pad_prev_[k]) continue;
                 if (k == 0) ++in.home;
+                else if (k == 4) ++in.rotation_toggle;
                 else in.preset = k;
             }
             pad_prev_ = pad;
+            if (in.gripper != 0 && gripper::config.slot >= 0)
+            {
+                gripper::target = in.gripper > 0 ? gripper::config.open : gripper::config.closed;
+                spdlog::info("gripper: {}", in.gripper > 0 ? "open" : "close");
+            }
             if (in.rotation_toggle % 2)
             {
                 rotation_ = !rotation_;
@@ -657,11 +669,12 @@ private:
         }
     }
 
-    // R1 + Y, X, B, A held (Unitree names; PS pad: R1 + Square, Triangle, Circle, Cross).
-    static std::array<bool, 4> pad_buttons(const unitree::common::UnitreeJoystick * js)
+    // R1 + A, Y, X, B, L1 held (Unitree names; PS pad: R1 + Cross, Square, Triangle, Circle, L1).
+    static std::array<bool, 5> pad_buttons(const unitree::common::UnitreeJoystick * js)
     {
         if (js == nullptr || !js->RB.pressed) return {};
-        return {bool(js->Y.pressed), bool(js->X.pressed), bool(js->B.pressed), bool(js->A.pressed)};
+        return {bool(js->A.pressed), bool(js->Y.pressed), bool(js->X.pressed), bool(js->B.pressed),
+                bool(js->LB.pressed)};
     }
 
     static std::vector<float> pose_obs(const Vec3 & p, const Quat & q)
@@ -689,7 +702,7 @@ private:
     Target target_;
     SpaceMouse spacemouse_;
     RemoteInput remote_;
-    std::array<bool, 4> pad_prev_{};
+    std::array<bool, 5> pad_prev_{};
     bool rotation_ = true;
     unitree::robot::ChannelPublisher<unitree_go::msg::dds_::HeightMap_> marker_;
     unitree_go::msg::dds_::HeightMap_ msg_;

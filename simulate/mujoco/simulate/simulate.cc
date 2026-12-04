@@ -2158,6 +2158,13 @@ void Simulate::Sync(bool state_only) {
   // update scene or sync data from user in passive mode
   if (!is_passive_) {
     mjv_updateScene(m_, d_, &this->opt, &this->pert, &this->cam, mjCAT_ALL, &this->scn);
+
+    // unitree_mujoco: draw user_scn's geoms here too (upstream only does in passive mode)
+    if (user_scn) {
+      int ngeom = std::min(user_scn->ngeom, this->scn.maxgeom - this->scn.ngeom);
+      std::memcpy(this->scn.geoms + this->scn.ngeom, user_scn->geoms, ngeom * sizeof(mjvGeom));
+      this->scn.ngeom += ngeom;
+    }
   } else {
     if (state_only) {
       int state_size = mj_stateSize(m_, mjSTATE_INTEGRATION);

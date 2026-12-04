@@ -7,7 +7,7 @@
 
   <option impratio="100" cone="elliptic"/>
 
-  <size nkey="2"/>
+  <size nkey="1"/>
 
   <visual>
     <global azimuth="-140" elevation="-20"/>
@@ -273,14 +273,17 @@
                     <body name="z1_gripper_stator" pos="0.051 0 0">
                       <inertial pos="0.0476443 -0.00035819 -0.00249162" quat="0.361646 0.6319 0.475432 0.493842" mass="0.526037" diaginertia="0.000686526 0.000682432 0.000366943"/>
                       <geom class="z1_z1_visual" material="z1_z1_dark" mesh="z1_z1_GripperStator"/>
-                      <geom name="z1_gripper_collision" class="z1_z1_collision" size="0.078 0.041 0.0345" pos="0.071 0 -0.002" type="box"/>
+                      <geom name="z1_gripper_collision" class="z1_z1_collision" size="0.04 0.041 0.0345" pos="0.033 0 -0.002" type="box"/>
+                      <geom name="z1_jaw_fixed_collision" size="0.038 0.035 0.0125" pos="0.111 0 -0.0225" type="box" condim="4" group="3" priority="2" friction="1.5 0.02 0.002" density="0"/>
                       <site name="z1_tcp" pos="0.135 0 0" size="0.01"/>
                       <body name="z1_payload" pos="0.135 0 0">
                         <inertial pos="0 0 0" mass="0.001" diaginertia="1e-07 1e-07 1e-07"/>
                       </body>
                       <body name="z1_gripper_mover" pos="0.049 0 0">
                         <inertial pos="0.0132063 0.00476708 0.00380534" quat="0.0631093 0.669067 -0.0615783 0.737953" mass="0.276213" diaginertia="0.000359044 0.000270888 0.000172378"/>
+                        <joint name="z1_jointGripper" pos="0 0 0" axis="0 1 0" range="-1.5708 0" armature="0.01" damping="0.2" frictionloss="0.1"/>
                         <geom class="z1_z1_visual" material="z1_z1_dark" mesh="z1_z1_GripperMover"/>
+                        <geom name="z1_jaw_moving_collision" size="0.04 0.035 0.0115" pos="0.06 0 0.0035" type="box" condim="4" group="3" priority="2" friction="1.5 0.02 0.002" density="0"/>
                       </body>
                     </body>
                   </body>
@@ -312,6 +315,7 @@
     <general name="z1_joint4" joint="z1_joint4" ctrllimited="true" ctrlrange="-30 30"/>
     <general name="z1_joint5" joint="z1_joint5" ctrllimited="true" ctrlrange="-30 30"/>
     <general name="z1_joint6" joint="z1_joint6" ctrllimited="true" ctrlrange="-30 30"/>
+    <general name="z1_jointGripper" joint="z1_jointGripper" ctrllimited="true" ctrlrange="-5 5"/>
   </actuator>
 
   <sensor>
@@ -333,6 +337,7 @@
     <jointpos joint="z1_joint4" name="z1_joint4_pos"/>
     <jointpos joint="z1_joint5" name="z1_joint5_pos"/>
     <jointpos joint="z1_joint6" name="z1_joint6_pos"/>
+    <jointpos joint="z1_jointGripper" name="z1_jointGripper_pos"/>
     <jointvel joint="FR_hip_joint" name="FR_hip_vel"/>
     <jointvel joint="FR_thigh_joint" name="FR_thigh_vel"/>
     <jointvel joint="FR_calf_joint" name="FR_calf_vel"/>
@@ -351,6 +356,7 @@
     <jointvel joint="z1_joint4" name="z1_joint4_vel"/>
     <jointvel joint="z1_joint5" name="z1_joint5_vel"/>
     <jointvel joint="z1_joint6" name="z1_joint6_vel"/>
+    <jointvel joint="z1_jointGripper" name="z1_jointGripper_vel"/>
     <jointactuatorfrc joint="FR_hip_joint" name="FR_hip_torque" noise="0.01"/>
     <jointactuatorfrc joint="FR_thigh_joint" name="FR_thigh_torque" noise="0.01"/>
     <jointactuatorfrc joint="FR_calf_joint" name="FR_calf_torque" noise="0.01"/>
@@ -369,6 +375,7 @@
     <jointactuatorfrc joint="z1_joint4" name="z1_joint4_torque" noise="0.01"/>
     <jointactuatorfrc joint="z1_joint5" name="z1_joint5_torque" noise="0.01"/>
     <jointactuatorfrc joint="z1_joint6" name="z1_joint6_torque" noise="0.01"/>
+    <jointactuatorfrc joint="z1_jointGripper" name="z1_jointGripper_torque" noise="0.01"/>
     <framequat objtype="site" objname="imu" name="imu_quat"/>
     <gyro site="imu" name="imu_gyro"/>
     <accelerometer site="imu" name="imu_acc"/>
@@ -381,7 +388,6 @@
   </sensor>
 
   <keyframe>
-    <key name="home" qpos="0 0 0.27 1 0 0 0 0 0.9 -1.8 0 0.9 -1.8 0 0.9 -1.8 0 0.9 -1.8 0 0 0 0 0 0" ctrl="0 0.9 -1.8 0 0.9 -1.8 0 0.9 -1.8 0 0.9 -1.8 0 0 0 0 0 0"/>
-    <key name="start" qpos="0 0 0.21203 1 0 0 0 0 1.36 -2.65 0 1.36 -2.65 0 1.36 -2.65 0 1.36 -2.65 0 0 0 0 0 0"/>
+    <key name="start" qpos="0 0 0.21203 1 0 0 0 0 1.36 -2.65 0 1.36 -2.65 0 1.36 -2.65 0 1.36 -2.65 0 0 0 0 0 0 0"/>
   </keyframe>
 </mujoco>

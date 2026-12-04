@@ -48,8 +48,8 @@ void SpaceMouse::loop()
             else if (ev.type == SPNAV_EVENT_BUTTON && ev.button.press)
             {
                 if (print_raw_) spdlog::info("SpaceMouse button {}", ev.button.bnum);
-                if (ev.button.bnum == home_button_) ++home_presses_;
-                if (ev.button.bnum == rotation_button_) ++rotation_presses_;
+                if (ev.button.bnum == open_button_) gripper_ = 1;
+                if (ev.button.bnum == close_button_) gripper_ = -1;
             }
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(2));

@@ -33,6 +33,12 @@ int main(int argc, char** argv)
 
     unitree::robot::ChannelFactory::Instance()->Init(0, vm["network"].as<std::string>());
 
+    if (const auto g = param::config["gripper"])
+    {
+        gripper::config = {g["slot"].as<int>(), g["open"].as<float>(), g["closed"].as<float>(),
+                           g["kp"].as<float>(), g["kd"].as<float>()};
+        gripper::target = gripper::config.closed;
+    }
     init_fsm_state();
 
     auto fsm = std::make_unique<CtrlFSM>(param::config["FSM"]);
@@ -43,10 +49,11 @@ int main(int argc, char** argv)
               << "  [L2 + A]   Damping -> JointLock (stand up, arm to its home pose)\n"
               << "  [Start]    JointLock <-> Velocity (the WBC policy); back only when stopped\n"
               << "  in Velocity: left stick walks, right stick turns, D-pad drives at a fixed speed\n"
-              << "  [R1 + Y]   arm target glides home; [R1 + X / B / A] arm presets 1-3 (config.yaml)\n"
+              << "  [R1 + A]   arm target glides home; [R1 + Y / X / B] arm presets 1-3 (config.yaml)\n"
+              << "  [R1 + L1]  SpaceMouse rotation on / off\n"
               << "SpaceMouse (in Velocity): push / lift / press to move the gripper target, tilt and\n"
               << "  twist to turn it (directions in the robot's heading frame); let go to hold.\n"
-              << "  [left button] glide home, [right button] rotation on / off\n";
+              << "  [left button] open the gripper, [right button] close it\n";
 
     while (true)
     {

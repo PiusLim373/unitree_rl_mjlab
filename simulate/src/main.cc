@@ -368,11 +368,17 @@ namespace
     last = now;
     std::string labels, values;
     const bool on = wbc_markers.text(labels, values);
-    if (!on && !shown) return;
+    const bool hints = wbc_markers.arm_scene();  // the combos, top left, in Go2 + Z1 scenes
+    if (!on && !hints && !shown) return;
     sim.user_texts_new_.clear();
     if (on) sim.user_texts_new_.emplace_back(mjFONT_NORMAL, mjGRID_TOPRIGHT, labels, values);
+    if (hints)
+    {
+      wbc_markers.hints(param::config.joystick_type == "ps", labels, values);
+      sim.user_texts_new_.emplace_back(mjFONT_NORMAL, mjGRID_TOPLEFT, labels, values);
+    }
     sim.newtextrequest = 1;
-    shown = on;
+    shown = on || hints;
   }
 
   // simulate in background thread (while rendering in main thread)
