@@ -1,0 +1,34 @@
+#include "FSM/State_RLBase.h"
+#include "isaaclab/envs/mdp/observations/observations.h"
+#include "isaaclab/envs/mdp/actions/joint_actions.h"
+#include "wbc.h"
+
+State_RLBase::State_RLBase(int state_mode, std::string state_string)
+: FSMState(state_mode, state_string)
+{
+    auto cfg = param::config["FSM"][state_string];
+    auto policy_dir = param::parser_policy_dir(cfg["policy_dir"].as<std::string>());
+
+    // wbc::Articulation: LowState plus foot_force, for the floor under the robot.
+    env = std::make_unique<isaaclab::ManagerBasedRLEnv>(
+        YAML::LoadFile(policy_dir / "params" / "deploy.yaml"),
+        std::make_shared<wbc::Articulation>(FSMState::lowstate)
+    );
+    auto policy_file = cfg["policy_file"] ? cfg["policy_file"].as<std::string>() : std::string("policy.onnx");
+    env->alg = std::make_unique<isaaclab::OrtRunner>(policy_dir / "exported" / policy_file);
+
+    this->registered_checks.emplace_back(
+        std::make_pair(
+            [&]()->bool{ return isaaclab::mdp::bad_orientation(env.get(), 1.0); },
+            FSMStringMap.right.at("Damping")
+        )
+    );
+}
+
+void State_RLBase::run()
+{
+    auto action = env->action_manager->processed_actions();
+    for(int i(0); i < env->robot->data.joint_ids_map.size(); i++) {
+        lowcmd->msg_.motor_cmd()[env->robot->data.joint_ids_map[i]].q() = action[i];
+    }
+}

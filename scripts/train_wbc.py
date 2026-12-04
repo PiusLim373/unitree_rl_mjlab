@@ -4,7 +4,8 @@ Each stage trains its task from the previous stage's checkpoint (the iteration c
 carries on), copies the task's code into the run's code/ folder, evaluates its last
 checkpoints newest first (scripts/eval_wbc.py) and goes on from the one that passes the
 stage's check furthest inside it; it stops if none does. Stages (src/tasks/wbc):
-  S1 flat ground: reach the TCP targets, standing and walking (from scratch);
+  S1 gentle rough ground (S2's easiest terrain): reach the TCP targets, standing and walking
+     (from scratch);
   S2 rough terrain and 20 cm stairs, carry poses likelier on harder terrain.
 
 Runs are named wbc_go2z1_v<version>-<stage> (one cluster job per stage: --end-stage 1,
@@ -33,11 +34,15 @@ CODE = (
   "src/tasks/wbc/wbc_env_cfg.py",
   "src/tasks/wbc/mdp/commands.py",
   "src/tasks/wbc/mdp/curriculums.py",
+  "src/tasks/wbc/mdp/heading_hold.py",
   "src/tasks/wbc/mdp/observations.py",
   "src/tasks/wbc/mdp/rewards.py",
+  "src/tasks/wbc/mdp/scan.py",
   "src/tasks/wbc/config/go2_z1/env_cfgs.py",
   "src/tasks/wbc/config/go2_z1/rl_cfg.py",
   "src/tasks/velocity/config/go2/env_cfgs.py",
+  "src/tasks/velocity/mdp/instant_scan.py",
+  "src/tasks/velocity/terrains.py",
   "src/assets/robots/unitree_go2_z1/go2_z1_constants.py",
   "src/assets/robots/unitree_go2_z1/xmls/z1.xml",
   "scripts/build_tcp_bank.py",
@@ -67,14 +72,15 @@ _SAFE = {
 }
 STAGES = {
   1: Stage(
-    "Unitree-Go2-Z1-WBC-Flat", 10000, {"stand_within": 70.0, "walk_within": 50.0},
-    "flat ground: TCP targets from the whole bank, standing and walking on cmd_vel",
+    "Unitree-Go2-Z1-WBC-Gentle", 10000, {"stand_within": 70.0, "walk_within": 50.0, "walk_height": 0.28},
+    "gentle rough ground: TCP targets from the whole bank, standing and walking on cmd_vel",
     {**_TRACK, **_WALK, **_SAFE},
   ),
   2: Stage(
-    "Unitree-Go2-Z1-WBC-Rough", 6000, {"stand_within": 70.0, "walk_within": 50.0, "stairs_crossed": 80.0},
-    "rough terrain and 20 cm stairs, S1's tracking kept",
-    {**_TRACK, **_WALK, **_SAFE, "stairs_falls_per_min": 0.5},
+    "Unitree-Go2-Z1-WBC-Rough", 6000, {"stand_within": 70.0, "walk_within": 50.0, "stairs_crossed": 80.0, "walk_height": 0.28},
+    "rough terrain and 20 cm stairs, S1's tracking kept, heading hold on turn-rate commands",
+    # stairs_turned: % of stair crossings turned past 45° (with the hold, as deployed).
+    {**_TRACK, **_WALK, **_SAFE, "stairs_falls_per_min": 0.5, "stairs_turned": 25.0},
     stairs=True,
   ),
 }

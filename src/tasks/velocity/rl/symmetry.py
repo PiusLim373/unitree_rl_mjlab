@@ -162,8 +162,10 @@ def _term_rule(
     step = [0, 1, 2, 3, 4, 5] + [6 + p for p in perm] + [6 + k + p for p in perm]
     bins = env.command_manager.get_term(params["command_name"]).cfg.slow_bins
     return [b * len(step) + p for b in range(bins) for p in step], (_LINEAR + _ANGULAR + sign + sign) * bins
-  if term in ("joint_pos", "joint_vel"):
-    return _leg_rule(env.scene["robot"].joint_names)
+  if term in ("joint_pos", "joint_vel"):  # the joints the term reads (all by default)
+    names = env.scene["robot"].joint_names
+    ids = params["asset_cfg"].joint_ids if "asset_cfg" in params else slice(None)
+    return _leg_rule(names[ids] if isinstance(ids, slice) else [names[i] for i in ids])
   if term == "actions":
     return _leg_rule(env.action_manager.get_term("joint_pos").target_names)
   if term == "height_scan":

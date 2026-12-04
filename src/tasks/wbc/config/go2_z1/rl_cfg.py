@@ -10,3 +10,10 @@ def unitree_go2_z1_wbc_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
   cfg = unitree_go2_ppo_runner_cfg()
   cfg.experiment_name = "go2_z1_wbc"
   return cfg
+
+
+def unitree_go2_z1_rough_perceptive_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
+  """The Go2 walk's PPO settings, logged under go2_z1_velocity."""
+  cfg = unitree_go2_ppo_runner_cfg()
+  cfg.experiment_name = "go2_z1_velocity"
+  return cfg

@@ -26,3 +26,10 @@ height_scan: 1            # publish it
 height_scan_markers: 1    # draw the ray hits in the viewer
 height_scan_noise: 0.0    # m, uniform +- per value (training: 0.02)
 height_scan_offset: 0.0   # m, added to every value (training: up to +-0.05, per episode)
+
+# Go2 perceptive walk v3 on goaway: the L1's raw cloud on rt/utlidar/cloud, real scans replayed as rays
+# (scripts/make_l1_ray_bank.py). goaway's height_map_node then makes the policy's scan, so the scan above
+# only draws (cyan: true ground, orange: what the policy gets). Off for the mjlab deploy (go2_ctrl).
+l1_cloud: 0
+l1_ray_bank: "simulate/data/l1_rays.bin"   # relative to unitree_rl_mjlab/, like robot_scene
+l1_ray_keep: 1.0          # share of the rays cast; 0.6 thins it to about the real robot's coverage on stairs

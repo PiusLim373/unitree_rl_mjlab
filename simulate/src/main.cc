@@ -34,6 +34,8 @@
 #include "array_safety.h"
 #include "unitree_sdk2_bridge.h"
 #include "height_scan.h"
+#include "l1_cloud.h"
+#include "wbc_markers.h"
 #include "param.h"
 
 #define MUJOCO_PLUGIN_DIR "mujoco_plugin"
@@ -86,6 +88,35 @@ public:
 };
 inline ElasticBand elastic_band;
 inline HeightScan height_scan;
+inline L1Cloud l1_cloud;
+inline WbcMarkers wbc_markers;
+
+// The viewer's extra geoms (Simulate::user_scn): the scan's hit markers, then the WBC markers.
+class Overlay
+{
+public:
+  Overlay()
+  {
+    scn_.maxgeom = geoms_.size();
+    scn_.geoms = geoms_.data();
+  }
+
+  mjvScene* scene() { return &scn_; }
+
+  // Physics thread, with the sim mutex held.
+  void compose()
+  {
+    const mjvScene* scan = height_scan.scene();
+    std::copy_n(scan->geoms, scan->ngeom, geoms_.begin());
+    std::copy_n(wbc_markers.geoms(), wbc_markers.ngeom(), geoms_.begin() + scan->ngeom);
+    scn_.ngeom = scan->ngeom + wbc_markers.ngeom();
+  }
+
+private:
+  std::array<mjvGeom, HeightScan::kGeoms + WbcMarkers::kGeoms> geoms_{};
+  mjvScene scn_{};
+};
+inline Overlay overlay;
 
 
 namespace
@@ -326,6 +357,24 @@ namespace
     return mnew;
   }
 
+  // The WBC markers' numbers (target error, arm status) in the viewer's top right corner, ~10 Hz.
+  // Physics thread; the render thread takes user_texts_new_ only while newtextrequest is 1.
+  void ShowWbcText(mj::Simulate &sim)
+  {
+    static std::chrono::steady_clock::time_point last{};
+    static bool shown = false;
+    const auto now = std::chrono::steady_clock::now();
+    if (now - last < std::chrono::milliseconds(100) || sim.newtextrequest.load() != 0) return;
+    last = now;
+    std::string labels, values;
+    const bool on = wbc_markers.text(labels, values);
+    if (!on && !shown) return;
+    sim.user_texts_new_.clear();
+    if (on) sim.user_texts_new_.emplace_back(mjFONT_NORMAL, mjGRID_TOPRIGHT, labels, values);
+    sim.newtextrequest = 1;
+    shown = on;
+  }
+
   // simulate in background thread (while rendering in main thread)
   void PhysicsLoop(mj::Simulate &sim)
   {
@@ -533,6 +582,10 @@ namespace
 
           // terrain scan every 20 ms (wall clock, like the bridge's lowstate)
           height_scan.update(m, d);
+          l1_cloud.update(m, d);  // its rays at their own times within each scan
+          wbc_markers.update(m, d);
+          overlay.compose();
+          ShowWbcText(sim);
         }
       } // release std::lock_guard<std::mutex>
     }
@@ -540,6 +593,16 @@ namespace
 } // namespace
 
 //-------------------------------------- physics_thread --------------------------------------------
+
+// A scene's keyframe "start" (the Go2 + Z1 scenes: lying down), else qpos0 as before.
+void ResetToStart(const mjModel *m, mjData *d)
+{
+  const int key = mj_name2id(m, mjOBJ_KEY, "start");
+  if (key >= 0)
+    mj_resetDataKeyframe(m, d, key);
+  else
+    mj_resetData(m, d);
+}
 
 void PhysicsThread(mj::Simulate *sim, const char *filename)
 {
@@ -552,6 +615,7 @@ void PhysicsThread(mj::Simulate *sim, const char *filename)
       d = mj_makeData(m);
     if (d)
     {
+      ResetToStart(m, d);
       sim->Load(m, d, filename);
       mj_forward(m, d);
 
@@ -590,10 +654,12 @@ void *UnitreeSdk2BridgeThread(void *arg)
   }
 
   unitree::robot::ChannelFactory::Instance()->Init(param::config.domain_id, param::config.interface);
+  const bool l1 = param::config.l1_cloud == 1 && l1_cloud.start(param::config.l1_ray_bank, param::config.l1_ray_keep);
   if (param::config.height_scan == 1) {
     height_scan.start(param::config.height_scan_noise, param::config.height_scan_offset,
-                      param::config.height_scan_markers == 1);
+                      param::config.height_scan_markers == 1, !l1);
   }
+  wbc_markers.start();
 
 
   int body_id = mj_name2id(m, mjOBJ_BODY, "torso_link");
@@ -641,7 +707,7 @@ void user_key_cb(GLFWwindow* window, int key, int scancode, int act, int mods) {
       }
     }
     if(key==GLFW_KEY_BACKSPACE) {
-      mj_resetData(m, d);
+      ResetToStart(m, d);
       mj_forward(m, d);
     }
   }
@@ -686,12 +752,15 @@ int main(int argc, char **argv)
   if(param::config.robot_scene.is_relative()) {
     param::config.robot_scene = proj_dir.parent_path() / param::config.robot_scene;
   }
+  if(std::filesystem::path(param::config.l1_ray_bank).is_relative()) {
+    param::config.l1_ray_bank = (proj_dir.parent_path() / param::config.l1_ray_bank).string();
+  }
 
   // simulate object encapsulates the UI
   auto sim = std::make_unique<mj::Simulate>(
     std::make_unique<mj::GlfwAdapter>(),
     &cam, &opt, &pert, /* is_passive = */ false);
-  sim->user_scn = height_scan.scene();  // the scan's hit markers
+  sim->user_scn = overlay.scene();  // the scan's hit markers and the WBC markers
 
   std::thread unitree_thread(UnitreeSdk2BridgeThread, nullptr);
 

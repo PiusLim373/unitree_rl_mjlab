@@ -14,8 +14,10 @@ def penalty_ramp(
   term_names: list[str],
   start_scale: float,
   ramp_steps: int,
+  start_steps: int = 0,
 ) -> dict[str, torch.Tensor]:
-  """Scale penalty weights from start_scale to 1 linearly over ramp_steps env steps.
+  """Scale penalty weights from start_scale to 1 linearly over ramp_steps env steps,
+  held at start_scale for the first start_steps.
 
   Full-strength penalties from the start make the "lazy" answer (lie still where
   it landed) pay best, so the policy never learns to roll over. Ramping them in
@@ -27,7 +29,7 @@ def penalty_ramp(
     env._penalty_base_weights = {  # type: ignore[attr-defined]
       name: env.reward_manager.get_term_cfg(name).weight for name in term_names
     }
-  progress = min(env.common_step_counter / ramp_steps, 1.0)
+  progress = min(max(env.common_step_counter - start_steps, 0) / ramp_steps, 1.0)
   scale = start_scale + (1.0 - start_scale) * progress
   for name, weight in env._penalty_base_weights.items():  # type: ignore[attr-defined]
     env.reward_manager.get_term_cfg(name).weight = weight * scale

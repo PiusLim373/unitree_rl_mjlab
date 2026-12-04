@@ -4,7 +4,13 @@ from typing import TYPE_CHECKING
 
 import torch
 
-from mjlab.utils.lab_api.math import subtract_frame_transforms
+from mjlab.utils.lab_api.math import (
+  axis_angle_from_quat,
+  quat_apply_inverse,
+  quat_inv,
+  quat_mul,
+  subtract_frame_transforms,
+)
 
 from .commands import TcpPoseCommand, rot6d
 
@@ -20,6 +26,16 @@ def tcp_pose_b(env: ManagerBasedRlEnv, command_name: str) -> torch.Tensor:
     term.robot.data.root_link_pos_w, term.robot.data.root_link_quat_w, term.tcp_pos_w, term.tcp_quat_w
   )
   return torch.cat([pos_b, rot6d(quat_b)], dim=1)
+
+
+def tcp_error_b(env: ManagerBasedRlEnv, command_name: str) -> torch.Tensor:
+  """TCP to target in the body frame: position offset (3) and rotation vector (3)."""
+  term: TcpPoseCommand = env.command_manager.get_term(command_name)
+  term._world_targets()
+  root_quat = term.robot.data.root_link_quat_w
+  pos = quat_apply_inverse(root_quat, term.target_pos_w - term.tcp_pos_w)
+  rot = axis_angle_from_quat(quat_mul(term.target_quat_w, quat_inv(term.tcp_quat_w)))
+  return torch.cat([pos, quat_apply_inverse(root_quat, rot)], dim=1)
 
 
 def payload_mass(env: ManagerBasedRlEnv, command_name: str) -> torch.Tensor:

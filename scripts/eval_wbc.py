@@ -7,10 +7,13 @@ the actor's training noise, the policy's mean action):
   walk    cmd_vel always non-zero (the task's ranges): TCP errors while holding targets,
           xy speed error.
   stairs  (--stairs, rough task) 0.5 m/s ahead for 20 s on the stair tiles of the three
-          hardest levels, holding carry poses: share that get 3.6 m out without falling.
-On the rough task, stand and walk run on the easiest level (near flat).
+          hardest levels, holding carry poses: share that get 3.6 m out without falling,
+          and share that turn more than 45 deg away from straight ahead.
+Stand and walk run on the easiest terrain level (near flat).
 Also: falls per robot per minute, and the share of steps with the arm on the robot or the
-ground, or a thigh/calf on the ground.
+ground, or a thigh/calf or the base/hips on the ground, and the body height above the
+planted feet (TCP target not low). Standing, a base/hip touch lighter
+than the robot's weight isn't a fall (resting on a bump while crouching for a low target).
 
   python scripts/eval_wbc.py --ckpt logs/rsl_rl/go2_z1_wbc/<run>/model_N.pt --json out.json
 """
@@ -30,6 +33,9 @@ from mjlab.tasks.registry import load_env_cfg, load_rl_cfg, load_runner_cls
 from ckpt_compat import match_actor_history
 
 POS_OK, ORI_OK = 0.05, 0.2
+LOW_TARGET = 0.30  # m above the floor: below it the body may crouch (the walking_height reward's)
+TURNED = 0.785  # rad
+STAND_FALL_FORCE = 200.0  # N, about the Go2 + Z1's weight
 REGIONS = {
   "front": lambda p: p[:, 0] > 0.25,
   "back": lambda p: p[:, 0] < -0.15,
@@ -43,20 +49,30 @@ def touching(sensor, threshold: float) -> torch.Tensor:
   return (torch.norm(sensor.data.force_history, dim=-1) > threshold).flatten(1).any(dim=1)
 
 
-def run_phase(env, policy, seconds: float, tag: str, out: dict, regions: bool = False, cross: bool = False):
+def run_phase(
+  env, policy, seconds: float, tag: str, out: dict, regions: bool = False, cross: bool = False,
+  fall_force: float | None = None,
+):
   base = env.unwrapped
   robot = base.scene["robot"]
   tcp = base.command_manager.get_term("tcp")
   arm_touch, arm_ground = base.scene["arm_touch"], base.scene["arm_ground"]
-  leg = base.scene["leg_ground_touch"]
+  leg, body = base.scene["leg_ground_touch"], base.scene["body_ground_touch"]
   n = base.num_envs
+  # A base/hip touch above fall_force ends the episode (a fall); training's threshold otherwise.
+  contact = base.termination_manager.get_term_cfg("body_contact")
+  touch_force = contact.params["force_threshold"]
+  if fall_force is not None:
+    contact.params["force_threshold"] = fall_force
   base.reset()
   origin = robot.data.root_link_pos_w[:, :2].clone()
   pos_all, ori_all, goal_all = [], [], []
   falls = torch.zeros(n, device=base.device)
   fell_before = torch.zeros(n, dtype=torch.bool, device=base.device)
   crossed = torch.zeros(n, dtype=torch.bool, device=base.device)
-  steps = vel_err = arm_t = arm_g = leg_t = 0.0
+  turned = torch.zeros(n, dtype=torch.bool, device=base.device)
+  yaw0 = robot.data.heading_w.clone()
+  steps = vel_err = arm_t = arm_g = leg_t = body_t = height = height_n = 0.0
   with torch.no_grad():
     obs = env.get_observations()
     for _ in range(int(seconds / base.step_dt)):
@@ -75,10 +91,17 @@ def run_phase(env, policy, seconds: float, tag: str, out: dict, regions: bool = 
       arm_t += touching(arm_touch, 1.0)[alive].sum().item()
       arm_g += touching(arm_ground, 5.0)[alive].sum().item()
       leg_t += touching(leg, 10.0)[alive].sum().item()
+      body_t += touching(body, touch_force)[alive].sum().item()
       steps += alive.sum().item()
+      tall = alive & (tcp.cmd_pos[:, 2] >= LOW_TARGET)
+      height += (robot.data.root_link_pos_w[:, 2] - tcp.floor_z)[tall].sum().item()
+      height_n += tall.sum().item()
       if cross:
+        yaw = torch.remainder(robot.data.heading_w - yaw0 + torch.pi, 2 * torch.pi) - torch.pi
+        turned |= (yaw.abs() > TURNED) & ~fell_before  # until the first fall (a reset turns it)
         d = (robot.data.root_link_pos_w[:, :2] - origin).abs().amax(dim=-1)
         crossed |= (d >= 3.6) & ~fell_before & alive
+  contact.params["force_threshold"] = touch_force
   pos, ori, goal = torch.cat(pos_all), torch.cat(ori_all), torch.cat(goal_all)
   ok = (pos < POS_OK) & (ori < ORI_OK)
   out[f"{tag}_pos_err"] = pos.mean().item()
@@ -90,6 +113,8 @@ def run_phase(env, policy, seconds: float, tag: str, out: dict, regions: bool = 
   out[f"{tag}_arm_touch"] = arm_t / max(steps, 1) * 100
   out[f"{tag}_arm_ground"] = arm_g / max(steps, 1) * 100
   out[f"{tag}_leg_touch"] = leg_t / max(steps, 1) * 100
+  out[f"{tag}_body_touch"] = body_t / max(steps, 1) * 100
+  out[f"{tag}_height"] = height / max(height_n, 1)
   if regions:
     for name, sel in REGIONS.items():
       m = sel(goal)
@@ -97,11 +122,12 @@ def run_phase(env, policy, seconds: float, tag: str, out: dict, regions: bool = 
       out[f"{tag}_{name}_pos_err"] = pos[m].mean().item() if m.any() else float("nan")
   if cross:
     out[f"{tag}_crossed"] = crossed.float().mean().item() * 100
+    out[f"{tag}_turned"] = turned.float().mean().item() * 100
 
 
 def main(
   ckpt: str,
-  task: str = "Unitree-Go2-Z1-WBC-Flat",
+  task: str = "Unitree-Go2-Z1-WBC-Gentle",
   num_envs: int = 512,
   seconds: float = 60.0,
   stairs: bool = False,
@@ -145,7 +171,7 @@ def main(
 
   out: dict = {}
   twist.cfg.rel_standing_envs = 1.0
-  run_phase(env, policy, seconds, "stand", out, regions=True)
+  run_phase(env, policy, seconds, "stand", out, regions=True, fall_force=STAND_FALL_FORCE)
   twist.cfg.rel_standing_envs = 0.0
   run_phase(env, policy, seconds, "walk", out)
 

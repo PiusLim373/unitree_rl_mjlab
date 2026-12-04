@@ -1,4 +1,5 @@
-"""TCP pose command: smooth moves between reachable targets, in the heading frame.
+"""TCP pose command: smooth moves at a capped speed between reachable targets, in the
+heading frame.
 
 The heading frame sits on the floor under the body centre and turns with the body's
 yaw (PAKE's frame): walking carries the target along, crouching and leaning do not.
@@ -60,6 +61,8 @@ class TcpPoseCommand(CommandTerm):
     bank = np.load(cfg.bank_path)
     pos = torch.tensor(bank["tcp_pos"], device=self.device)
     quat = torch.tensor(bank["tcp_quat"], device=self.device)
+    clear = ~self._over_body(pos)
+    pos, quat = pos[clear], quat[clear]
     self.home_pos = torch.tensor(bank["home_pos"], device=self.device)
     self.home_quat = torch.tensor(bank["home_quat"], device=self.device)
     # Nearest to the home pose first: the reach curriculum samples a growing prefix.
@@ -163,16 +166,36 @@ class TcpPoseCommand(CommandTerm):
     frac = levels[env_ids].float() / max(1, terrain.max_terrain_level - 1)
     return lo + (hi - lo) * frac
 
+  def _over_body(self, p: torch.Tensor) -> torch.Tensor:
+    """Points in the box over the body (heading frame): reaching there means crouching
+    under the arm, and the base or hips touch down."""
+    hx, hy, top = self.cfg.keep_out
+    return (p[..., 0].abs() < hx) & (p[..., 1].abs() < hy) & (p[..., 2] < top)
+
   def _resample_command(self, env_ids: torch.Tensor) -> None:
-    idx = self._sample_bank(env_ids)
-    self.start_pos[env_ids] = self.cmd_pos[env_ids]
+    # The first of a few targets whose straight path stays out of the box over the
+    # body; with none, hold the current target.
+    n, k = len(env_ids), self.cfg.path_tries
+    start = self.cmd_pos[env_ids]
+    idx = self._sample_bank(env_ids.repeat_interleave(k)).view(n, k)
+    s = torch.linspace(0.0, 1.0, self.cfg.path_points, device=self.device).view(1, 1, -1, 1)
+    path = start.view(n, 1, 1, 3) + s * (self.bank_pos[idx] - start.view(n, 1, 3)).unsqueeze(2)
+    ok = ~self._over_body(path).any(dim=2)
+    pick = idx[torch.arange(n, device=self.device), torch.argmax(ok.int(), dim=1)]
+    found = ok.any(dim=1, keepdim=True)
+    self.start_pos[env_ids] = start
     self.start_quat[env_ids] = self.cmd_quat[env_ids]
-    self.goal_pos[env_ids] = self.bank_pos[idx]
-    self.goal_quat[env_ids] = self.bank_quat[idx]
+    self.goal_pos[env_ids] = torch.where(found, self.bank_pos[pick], start)
+    self.goal_quat[env_ids] = torch.where(found, self.bank_quat[pick], self.cmd_quat[env_ids])
     lo, hi = self.cfg.move_time_range
     move = torch.empty(len(env_ids), device=self.device).uniform_(lo, hi)
-    # Leave at least a quarter of the segment to hold the target.
-    self.move_time[env_ids] = torch.minimum(move, 0.75 * self.time_left[env_ids])
+    # Long moves take longer (the TCP moves at a bounded speed, as with a joystick).
+    dist = torch.norm(self.goal_pos[env_ids] - self.start_pos[env_ids], dim=1)
+    angle = quat_error_magnitude(self.start_quat[env_ids], self.goal_quat[env_ids])
+    move = torch.maximum(move, torch.maximum(dist / self.cfg.max_speed, angle / self.cfg.max_turn))
+    self.move_time[env_ids] = move
+    # Stretch the segment so at least a quarter of it holds the target.
+    self.time_left[env_ids] = torch.maximum(self.time_left[env_ids], move / 0.75)
     self.elapsed[env_ids] = 0.0
 
   def _update_command(self) -> None:
@@ -219,20 +242,31 @@ class TcpPoseCommand(CommandTerm):
 
 @dataclass(kw_only=True)
 class TcpPoseCommandCfg(CommandTermCfg):
-  """``resampling_time_range`` is a whole segment: the move, then the hold."""
+  """``resampling_time_range`` is a whole segment: the move, then the hold (stretched
+  when a move needs longer)."""
 
   entity_name: str = "robot"
   site_name: str = "z1_tcp"
   bank_path: str = "src/tasks/wbc/data/tcp_bank_go2z1.npz"
   move_time_range: tuple[float, float] = (1.0, 3.0)
+  max_speed: float = 0.3
+  """Mean TCP speed over a move at most (m/s)."""
+  max_turn: float = 1.0
+  """Mean TCP turn rate over a move at most (rad/s)."""
+  keep_out: tuple[float, float, float] = (0.3, 0.15, 0.5)
+  """Box over the body that targets and their paths avoid: half length, half width and
+  top height (m, heading frame)."""
+  path_tries: int = 8
+  path_points: int = 41
   feet_sensor: str = "feet_ground_contact"
   foot_sites: tuple[str, ...] = ("FR", "FL", "RR", "RL")
   foot_radius: float = 0.022
   floor_smoothing: float = 0.2
   reach: float = 0.1
   """Share of the bank (nearest to home first) targets come from; the curriculum grows it."""
-  rad_to_m: float = 0.15
-  """Orientation weight in the bank's distance from home (m per rad)."""
+  rad_to_m: float = 0.5
+  """Orientation weight in the bank's distance from home (m per rad): high, so the first
+  targets are near home in angle too."""
   carry_share: tuple[float, float] = (0.0, 0.0)
   """Chance of a carry pose (near home) at the lowest / highest terrain level."""
   carry_reach: float = 0.05

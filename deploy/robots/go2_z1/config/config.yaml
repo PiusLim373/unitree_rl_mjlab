@@ -1,0 +1,71 @@
+FSM:
+  # Go2 + Z1 (Sim2Sim: simulate/ with -s src/assets/robots/unitree_go2_z1/xmls/scene_go2_z1.xml).
+  # SDK slots: legs FR, FL, RR, RL (hip, thigh, calf) in 0-11, arm z1_joint1-6 in 12-17.
+  # Buttons as go2_ctrl (Unitree remote names; PS pad: A Cross, B Circle, Start Options, LT L2):
+  #   L2 + B   Damping, from any state
+  #   L2 + A   Damping -> JointLock (stand up, arm to its home pose)
+  #   Start    JointLock <-> Velocity (the WBC policy: sticks walk, SpaceMouse moves the arm
+  #            target); back to JointLock only when stopped
+  #   R1 + Y   (in Velocity) arm target glides home; R1 + X / B / A: arm_presets 1-3
+  #            (PS pad: R1 + Square home; R1 + Triangle / Circle / Cross presets)
+  _: # enabled fsms
+    Damping:
+      id: 1
+    JointLock:
+      id: 2
+    Velocity:
+      id: 3
+      type: Velocity   # State_Velocity: RLBase plus the stop_check on the way to JointLock
+  Damping:
+    transitions:
+      JointLock: LT + A.on_pressed
+    mode: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    kd: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1]
+  JointLock:
+    transitions:
+      Damping: LT + B.on_pressed
+      Velocity: start.on_pressed
+    # Legs as go2_ctrl; the arm at the WBC policy's training gains.
+    kp: [60, 80, 80, 60, 80, 80, 60, 80, 80, 60, 80, 80, 40, 60, 40, 20, 20, 20]
+    kd: [5, 4, 4, 5, 4, 4, 5, 4, 4, 5, 4, 4, 3, 4, 3, 1.5, 1.5, 1.5]
+    ts: [0, 1, 2]
+    # Lying (arm folded), then standing at the policy's default pose (no jump into Velocity),
+    # arm at its home pose (TCP over the front of the body).
+    qs: [
+      [],
+      [0.0, 1.36, -2.65, 0.0, 1.36, -2.65, 0.0, 1.36, -2.65, 0.0, 1.36, -2.65, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      [0.1, 0.9, -1.8, -0.1, 0.9, -1.8, 0.1, 0.9, -1.8, -0.1, 0.9, -1.8, 0.0, 0.785, -0.261, -0.523, 0.0, 0.0],
+    ]
+    straight_from: [Velocity]
+  Velocity:
+    transitions:
+      Damping: LT + B.on_pressed
+      JointLock: start.on_pressed | LT + A.on_pressed   # only when stopped (stop_check)
+    policy_dir: config/policy/wbc/v4-2
+    stop_check:
+      max_stick: 0.1        # |lx|, |ly|, |rx|; and no D-pad held
+      max_joint_vel: 1.0    # rad/s, every leg joint
+    fall_check:             # -> Damping
+      max_tilt: 1.22        # rad (70 deg; training's fell_over limit)
+
+# The arm target's input (include/wbc.h). spacenavd must run (systemctl status spacenavd).
+spacemouse:
+  full_scale: 350       # cap reading at full push (SpaceMouse Compact / Wireless)
+  deadzone: 0.1         # share of full push that reads 0
+  timeout: 0.25         # s without a motion event = cap released
+  signs: [1, 1, 1, 1, 1, 1]   # flip a heading-frame axis: forward, left, up, roll, pitch, yaw
+  rotation: true        # start with turning on (the right button toggles it)
+  home_button: 0
+  rotation_button: 1
+  print_raw: false      # log the cap's raw axes and buttons (to check the mapping)
+  remote_topic: rt/wbc_input   # the same input over DDS (another computer, tests)
+
+# Arm target presets (R1 + X / B / A in turn), in the heading frame like the target: pos = forward,
+# left, up from the floor under the body (m); rpy = roll, pitch, yaw (deg; 0, 0, 0 points the
+# gripper forward, pitch 90 points it down). The target glides there at training's speed limits
+# and stops if the way leaves the reachable poses or crosses over the body. Checked at startup:
+# one out of reach moves to the nearest reachable pose.
+arm_presets:
+  - {name: floor, pos: [0.5, 0.0, 0.2], rpy: [0, 90, 0]}    # pointing down in front
+  - {name: table, pos: [0.6, 0.0, 0.5], rpy: [0, 30, 0]}    # in front, tilted down
+  - {name: high, pos: [0.3, 0.0, 0.9], rpy: [0, 0, 0]}      # high over the front

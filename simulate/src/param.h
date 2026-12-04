@@ -31,6 +31,11 @@ inline struct SimulationConfig
     int height_scan_markers = 1;
     double height_scan_noise = 0.0;
     double height_scan_offset = 0.0;
+    // Optional (l1_cloud.h): the L1's raw cloud on rt/utlidar/cloud for goaway's height_map_node;
+    // the scan above then only draws.
+    int l1_cloud = 0;
+    std::string l1_ray_bank = "simulate/data/l1_rays.bin";
+    double l1_ray_keep = 1.0;
 
     void load_from_yaml(const std::string &filename)
     {
@@ -51,6 +56,9 @@ inline struct SimulationConfig
             height_scan_markers = cfg["height_scan_markers"].as<int>(height_scan_markers);
             height_scan_noise = cfg["height_scan_noise"].as<double>(height_scan_noise);
             height_scan_offset = cfg["height_scan_offset"].as<double>(height_scan_offset);
+            l1_cloud = cfg["l1_cloud"].as<int>(l1_cloud);
+            l1_ray_bank = cfg["l1_ray_bank"].as<std::string>(l1_ray_bank);
+            l1_ray_keep = cfg["l1_ray_keep"].as<double>(l1_ray_keep);
         }
         catch(const std::exception& e)
         {

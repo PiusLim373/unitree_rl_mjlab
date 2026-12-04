@@ -31,7 +31,10 @@ from mjlab.utils.noise import NoiseModelWithAdditiveBiasCfg
 from mjlab.utils.noise import UniformNoiseCfg as Unoise
 
 from src.tasks.velocity.mdp import (
+  L1_HIT_PROB,
+  InstantScan,
   LiftedGridPatternCfg,
+  LineOfSightSensorCfg,
   command_speed_xy,
   contact_fraction,
   feet_clearance_terrain,
@@ -45,9 +48,18 @@ from src.tasks.velocity.mdp import (
   velocity_shortfall,
   yaw_rate_error_l1,
 )
+from src.tasks.velocity.terrains import (
+  VariableTreadInvertedPyramidStairsCfg,
+  VariableTreadPyramidStairsCfg,
+  WedgeBlocksTerrainCfg,
+)
 from src.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
 
 TerrainType = Literal["rough", "obstacles"]
+
+# Rough-Perceptive actor scan: "instant" (v3, the robot's instant L1 scan) or "full" (v2, the
+# whole grid). Set before loading the task to compare v2-style policies.
+PERCEPTIVE_SCAN: Literal["instant", "full"] = "instant"
 
 
 def unitree_go2_rough_env_cfg(
@@ -388,6 +400,13 @@ def unitree_go2_rough_perceptive_env_cfg(play: bool = False) -> ManagerBasedRlEn
   could walk (it walks them with a flat scan): once it can see the step, standing
   still pays more than walking on. A linear cost on the speed shortfall fixes the
   balance.
+
+  v3: the real robot's mapped scan went wrong under the body (remembered cells drift
+  with the odometry) and v2 stalled on real stairs. The robot now builds the scan
+  from the last 0.2 s of L1 points only, so the actor sees that instead: points the
+  L1 can't see (behind the legs, much of the strip under the body) are filled like
+  the robot fills them. Stairs get 25-45 cm treads (mostly 40 cm, as real stairs)
+  and a wedge-block field is added.
   """
   cfg = unitree_go2_rough_blind_env_cfg(play=play)
 
@@ -410,6 +429,31 @@ def unitree_go2_rough_perceptive_env_cfg(play: bool = False) -> ManagerBasedRlEn
     delay_max_lag=2,
     delay_hold_prob=0.9,
   )
+  if PERCEPTIVE_SCAN == "instant":
+    # Line of sight from the L1 to each scan point's ground; the robot's legs (visual
+    # meshes, group 2) and the terrain block it, the trunk and head (base_link) don't.
+    los = LineOfSightSensorCfg(
+      name="l1_line_of_sight",
+      frame=ObjRef(type="body", name="base_link", entity="robot"),
+      pattern=GridPatternCfg(size=(1.6, 1.0), resolution=0.1),
+      max_distance=3.0,
+      exclude_parent_body=True,
+      include_geom_groups=(0, 1, 2),
+    )
+    cfg.scene.sensors = (cfg.scene.sensors or ()) + (los,)
+    actor.terms["height_scan"] = replace(
+      actor.terms["height_scan"],
+      func=InstantScan,
+      params={
+        "sensor_name": "terrain_scan",
+        "los_sensor_name": los.name,
+        "contact_sensor_name": "feet_ground_contact",
+        "foot_site_names": ("FR", "FL", "RR", "RL"),
+        "window_steps": 10,
+        "hit_prob": L1_HIT_PROB,
+        "motion_noise": 0.01,
+      },
+    )
 
   # 8 cm above the ground under the foot (v8's single ray; v8: 15 cm). The critic
   # sees the same clearance.
@@ -428,13 +472,20 @@ def unitree_go2_rough_perceptive_env_cfg(play: bool = False) -> ManagerBasedRlEn
     params={"command_name": "twist"},
   )
 
-  # Stairs up to 20 cm risers (Rough-Blind: 15 cm), the height of real stairs.
+  # Stairs up to 20 cm risers (Rough-Blind: 15 cm), the height of real stairs, with a
+  # tread depth per tile (25-45 cm, mostly 40 cm). The 2 m top keeps 40 cm treads at
+  # 5 steps a side (3 m would leave 3).
   if cfg.scene.terrain is not None and cfg.scene.terrain.terrain_generator is not None:
     terrain_gen = cfg.scene.terrain.terrain_generator
-    for name in ("pyramid_stairs", "pyramid_stairs_inv"):
-      terrain_gen.sub_terrains[name] = replace(
-        terrain_gen.sub_terrains[name], step_height_range=(0.0, 0.20)
-      )
+    for name, kind in (("pyramid_stairs", VariableTreadPyramidStairsCfg),
+                       ("pyramid_stairs_inv", VariableTreadInvertedPyramidStairsCfg)):
+      old = terrain_gen.sub_terrains[name]
+      terrain_gen.sub_terrains[name] = kind(
+        proportion=old.proportion, step_height_range=(0.0, 0.20), platform_width=2.0,
+        border_width=old.border_width)
+    # Wedge blocks like the real ones (60 cm blocks cut on the diagonal), from flat's share.
+    terrain_gen.sub_terrains["flat"] = replace(terrain_gen.sub_terrains["flat"], proportion=0.1)
+    terrain_gen.sub_terrains["wedge_blocks"] = WedgeBlocksTerrainCfg(proportion=0.1)
 
   return cfg
 

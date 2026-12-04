@@ -1,7 +1,7 @@
 """Build the WBC task's bank of reachable TCP targets (Go2 + Z1), PAKE-style.
 
-Samples body height/roll/pitch and the 6 arm joints, computes the TCP pose by forward
-kinematics and keeps the poses that the robot could hold:
+Samples body height/roll/pitch and the 6 arm joints (wrist roll within +-90 deg),
+computes the TCP pose by forward kinematics and keeps the poses that the robot could hold:
   - TCP at least 3 cm above the floor, the arm and body (base, hips) off the floor,
   - the arm touching neither the Go2 nor itself,
   - hips within leg reach of the floor,
@@ -45,6 +45,8 @@ class BankConfig:
   pitch: tuple[float, float] = (-0.45, 0.45)
   soft_limit: float = 0.9
   """Arm joints within this share of their range (the task's soft joint limits)."""
+  wrist_roll: float = 1.57
+  """Wrist roll (joint6, about the gripper axis) within +- this (rad)."""
   tcp_min_z: float = 0.03
   thigh_z: tuple[float, float] = (0.12, 0.38)
   feet_x: float = 0.19
@@ -75,6 +77,8 @@ def main():
   arm_q = np.array([m.joint(j).qposadr[0] for j in ARM])
   lo, hi = m.jnt_range[[m.joint(j).id for j in ARM]].T
   mid, half = (lo + hi) / 2, (hi - lo) / 2 * cfg.soft_limit
+  wrist = ARM.index("z1_joint6")
+  half[wrist] = min(half[wrist], cfg.wrist_roll)
   tcp = m.site("z1_tcp").id
   base = m.body("base_link").id
   thighs = [m.body(b).id for b in THIGHS]

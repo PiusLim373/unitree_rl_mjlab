@@ -1,6 +1,8 @@
 <mujoco model="scene_go2_terrain_targets">
   <!-- Go2 Sim2Sim scene with the test terrain of scene_go2_terrain.xml (stairs and ramps 1.5-5.7 m
-       ahead of the spawn, robot facing +x) plus loose kick targets behind the spawn (x <= 0.2).
+       ahead of the spawn, robot facing +x), the real test terrain of real_terrain.xml (lanes from
+       x = 1.5: real stairs y = -8, 20 deg ramp y = -11, wedge blocks y = -14, grass mound y = -17;
+       made by scripts/make_real_terrain.py) plus loose kick targets behind the spawn (x <= 0.2).
        Kick targets: a row of stations along y. At each one, stand the robot on the white pad facing +x
        (the stripe is the nose); the target is behind it, where the rear feet strike.
          y =  0.0   two punching bags, one per foot (the robot spawns here, ready to kick)
@@ -19,6 +21,7 @@
        nothing stays standing on the floor in front of them: a rear foot that lands on a target
        props the robot nose-down and it never settles (crates and block towers did that). -->
   <include file="scene_go2_terrain.xml"/>
+  <include file="real_terrain.xml"/>
 
   <default>
     <default class="target">

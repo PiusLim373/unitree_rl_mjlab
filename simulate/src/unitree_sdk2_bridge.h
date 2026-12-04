@@ -10,11 +10,18 @@
 #include <unitree/idl/hg/IMUState_.hpp>
 
 #include <iostream>
+#include <type_traits>
 
 #include "param.h"
 #include "physics_joystick.h"
 
 #define MOTOR_SENSOR_NUM 3
+
+// LowState messages with foot_force (the Go2's unitree_go; the G1's unitree_hg has none).
+template <typename T, typename = void>
+struct has_foot_force : std::false_type {};
+template <typename T>
+struct has_foot_force<T, std::void_t<decltype(std::declval<T&>().foot_force())>> : std::true_type {};
 
 class UnitreeSDK2BridgeBase
 {
@@ -90,6 +97,9 @@ protected:
     int secondary_imu_gyro_adr_ = -1;
     int secondary_imu_acc_adr_ = -1;
 
+    // Touch sensors <leg>_foot_force (Go2 + Z1 scenes), in LowState's leg order.
+    int foot_force_adr_[4] = {-1, -1, -1, -1};
+
     std::shared_ptr<unitree::common::UnitreeJoystick> joystick = nullptr;
 
     void _check_sensor()
@@ -146,6 +156,14 @@ protected:
         sensor_id = mj_name2id(mj_model_, mjOBJ_SENSOR, "secondary_imu_acc");
         if (sensor_id >= 0) {
             secondary_imu_acc_adr_ = mj_model_->sensor_adr[sensor_id];
+        }
+
+        const char* feet[4] = {"FR_foot_force", "FL_foot_force", "RR_foot_force", "RL_foot_force"};
+        for (int k = 0; k < 4; ++k) {
+            sensor_id = mj_name2id(mj_model_, mjOBJ_SENSOR, feet[k]);
+            if (sensor_id >= 0) {
+                foot_force_adr_[k] = mj_model_->sensor_adr[sensor_id];
+            }
         }
     }
 };
@@ -223,7 +241,16 @@ public:
                 lowstate->msg_.imu_state().accelerometer()[1] = mj_data_->sensordata[imu_acc_adr_ + 1];
                 lowstate->msg_.imu_state().accelerometer()[2] = mj_data_->sensordata[imu_acc_adr_ + 2];
             }
-            
+
+            // Newtons (the real Go2 sends raw sensor counts)
+            if constexpr (has_foot_force<decltype(lowstate->msg_)>::value) {
+                for (int k = 0; k < 4; ++k) {
+                    if (foot_force_adr_[k] < 0) continue;
+                    lowstate->msg_.foot_force()[k] = static_cast<int16_t>(
+                        std::min(std::round(mj_data_->sensordata[foot_force_adr_[k]]), 32767.0));
+                }
+            }
+
             lowstate->msg_.tick() = std::round(mj_data_->time / 1e-3);
             lowstate->unlockAndPublish();
         }
